@@ -1,0 +1,85 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<xwikidoc version="1.4" reference="XWiki.PageApproval.Demo.HowTo.HowToSheet" locale="">
+  <web>XWiki.PageApproval.Demo.HowTo</web>
+  <name>HowToSheet</name>
+  <language/>
+  <defaultLanguage/>
+  <translation>0</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>XWiki.PageApproval.WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title/>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>xwiki/2.1</syntaxId>
+  <hidden>true</hidden>
+  <content>{{velocity}}
+## This sheet has no title on purpose: XWiki would display a sheet's title as the title of every page
+## the sheet displays.
+## A how-to: its application, as a link, and its category above its content, all three edited in the inline editor.
+## The page content, below the fields: in the inline editor, the content editor AppWithinMinutes.Content gives
+## an application entry; in view, the content displayed without any sheet, with its own author's rights.
+#macro (demoContent)
+#if ($xcontext.action == 'edit')
+  #set ($useWysiwygEditor = $xwiki.getUserPreference('editor') == 'Wysiwyg')
+  {{html clean="false"}}
+  #if ($useWysiwygEditor)
+    $!services.edit.syntaxContent.wysiwyg($tdoc.content, $tdoc.syntax, {
+      'id': 'demoContent',
+      'name': 'content',
+      'rows': 25,
+      'cols': 80,
+      'full': true,
+      'restricted': $tdoc.isRestricted()
+    })
+  #else
+    &lt;div id="xwikieditcontentinner"&gt;
+    #set ($toolBar = "#template('simpleedittoolbar.vm')")
+    $!toolBar.replace('{{', '&amp;#123;&amp;#123;')
+    &lt;textarea id="demoContent" cols="80" rows="25" name="content" data-syntax="$escapetool.xml($tdoc.syntax.toIdString())"&gt;$escapetool.xml($tdoc.content)&lt;/textarea&gt;
+    &lt;/div&gt;
+  #end
+  {{/html}}
+#else
+  {{html}}$services.display.content($tdoc, {
+    'displayerHint': 'default'
+  }).replace('{{/html}}', '&amp;amp;#123;&amp;amp;#123;/html&amp;amp;#125;&amp;amp;#125;'){{/html}}
+#end
+#end
+#set ($discard = $doc.use('XWiki.PageApproval.Demo.HowTo.HowToClass'))
+## The application as a link, when the viewer may view it. Its text goes into {{html wiki="true"}}, which parses it
+## as wiki syntax, so it is escaped for that syntax as well as for XML.
+#set ($wikiSyntax = $services.rendering.resolveSyntax('xwiki/2.1'))
+#set ($applicationLink = 'None')
+#set ($applicationName = "$!doc.getValue('application')")
+#if ($applicationName != '')
+  #set ($applicationReference = $services.model.resolveDocument($applicationName))
+  #if ($services.security.authorization.hasAccess('view', $applicationReference))
+    #set ($applicationLink = "&lt;a href='$escapetool.xml($xwiki.getURL($applicationReference))'&gt;$escapetool.xml($services.rendering.escape($xwiki.getDocument($applicationReference).plainTitle, $wikiSyntax))&lt;/a&gt;")
+  #else
+    #set ($applicationLink = $escapetool.xml($services.rendering.escape($applicationName, $wikiSyntax)))
+  #end
+#end
+## Computed here, not inline in the list: an #end at the end of a list line eats its newline, which would
+## join the next term to this value.
+#if ($xcontext.action == 'edit')
+  #set ($applicationDisplay = $doc.display('application'))
+#else
+  #set ($applicationDisplay = $applicationLink)
+#end
+{{html wiki="true"}}
+(% class="xform" %)
+(((
+; &lt;label#if ($xcontext.action == 'edit') for="XWiki.PageApproval.Demo.HowTo.HowToClass_0_application"#end&gt;$escapetool.xml($doc.displayPrettyName('application', false, false))&lt;/label&gt;
+: $applicationDisplay
+; &lt;label#if ($xcontext.action == 'edit') for="XWiki.PageApproval.Demo.HowTo.HowToClass_0_category"#end&gt;$escapetool.xml($doc.displayPrettyName('category', false, false))&lt;/label&gt;
+: $doc.display('category')
+)))
+{{/html}}
+
+#demoContent()
+{{/velocity}}</content>
+</xwikidoc>

@@ -1,0 +1,69 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<xwikidoc version="1.4" reference="APV-Demo.Policies.PasswordRules.WebHome" locale="">
+  <web>APV-Demo.Policies.PasswordRules</web>
+  <name>WebHome</name>
+  <language/>
+  <defaultLanguage>en</defaultLanguage>
+  <translation>0</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>APV-Demo.Policies.WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title>Password Rules</title>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>xwiki/2.1</syntaxId>
+  <hidden>false</hidden>
+  <content>These rules apply to every account on company systems.
+
+* A password has at least 12 characters.
+* A password is never reused across systems.
+* Change a password at once if you think someone else knows it.
+* Store passwords in the company password manager, nowhere else.</content>
+  <object>
+    <name>APV-Demo.Policies.PasswordRules.WebHome</name>
+    <number>0</number>
+    <className>XWiki.PageApproval.Demo.Policy.PolicyClass</className>
+    <guid>232ac3c7-3f3c-5d72-b201-fe0f5c79bcb1</guid>
+    <class>
+      <name>XWiki.PageApproval.Demo.Policy.PolicyClass</name>
+      <customClass/>
+      <customMapping/>
+      <defaultViewSheet/>
+      <defaultEditSheet/>
+      <defaultWeb/>
+      <nameField/>
+      <validationScript/>
+      <scope>
+        <cache>0</cache>
+        <customDisplay/>
+        <defaultValue/>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <freeText>forbidden</freeText>
+        <hint/>
+        <largeStorage>0</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>scope</name>
+        <number>1</number>
+        <picker>0</picker>
+        <prettyName>Scope</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <separators>|</separators>
+        <size>1</size>
+        <sort>none</sort>
+        <unmodifiable>0</unmodifiable>
+        <validationMessage/>
+        <validationRegExp/>
+        <values>Company|IT|HR</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </scope>
+    </class>
+    <property>
+      <scope>IT</scope>
+    </property>
+  </object>
+</xwikidoc>

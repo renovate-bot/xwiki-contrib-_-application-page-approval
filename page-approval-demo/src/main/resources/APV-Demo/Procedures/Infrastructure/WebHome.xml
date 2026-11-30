@@ -1,0 +1,56 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<xwikidoc version="1.4" reference="APV-Demo.Procedures.Infrastructure.WebHome" locale="">
+  <web>APV-Demo.Procedures.Infrastructure</web>
+  <name>WebHome</name>
+  <language/>
+  <defaultLanguage>en</defaultLanguage>
+  <translation>0</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>APV-Demo.Procedures.WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title>Infrastructure</title>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>xwiki/2.1</syntaxId>
+  <hidden>false</hidden>
+  <content>The Infrastructure procedures. They are approved by the Infrastructure procedure owners, the admins of this space;
+create one from the "New procedure" form of [[Procedures&gt;&gt;doc:APV-Demo.Procedures.WebHome]].
+
+{{velocity}}
+## Lists the pages below $spaceReference carrying a $className object, keeping only those the viewer may view:
+## this script runs with its author's rights, which the list must not lend to the viewer.
+#macro (demoPages $className $spaceReference)
+  #set ($demoPages = [])
+  #set ($spacePrefix = $services.model.serialize($spaceReference, 'local'))
+  #set ($query = $services.query.xwql("from doc.object($className) as entry where doc.space like :space and doc.translation = 0 order by doc.title"))
+  #set ($query = $query.bindValue('space').literal("${spacePrefix}.").anyChars().query())
+  ## Archived pages are hidden: like search, the list leaves them out for users who do
+  ## not display hidden pages.
+  #set ($query = $query.addFilter('hidden'))
+  #foreach ($pageName in $query.setLimit(100).execute())
+    #set ($pageReference = $services.model.resolveDocument($pageName))
+    #if ($services.security.authorization.hasAccess('view', $pageReference))
+      #set ($discard = $demoPages.add($pageReference))
+    #end
+  #end
+#end
+#macro (demoPageLinks $pages $noneText)
+  #if ($pages.isEmpty())
+    &lt;p&gt;$escapetool.xml($noneText)&lt;/p&gt;
+  #else
+    &lt;ul&gt;
+    #foreach ($pageReference in $pages)
+      &lt;li&gt;&lt;a href="$escapetool.xml($xwiki.getURL($pageReference))"&gt;$escapetool.xml($xwiki.getDocument($pageReference).plainTitle)&lt;/a&gt;&lt;/li&gt;
+    #end
+    &lt;/ul&gt;
+  #end
+#end
+#demoPages('XWiki.PageApproval.Demo.Procedure.ProcedureClass' $doc.documentReference.lastSpaceReference)
+{{html}}
+#demoPageLinks($demoPages 'No procedure yet.')
+{{/html}}
+{{/velocity}}</content>
+</xwikidoc>

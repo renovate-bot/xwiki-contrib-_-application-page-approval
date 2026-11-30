@@ -1,0 +1,201 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<xwikidoc version="1.4" reference="XWiki.PageApproval.Translations" locale="">
+  <web>XWiki.PageApproval</web>
+  <name>Translations</name>
+  <language/>
+  <defaultLanguage>en</defaultLanguage>
+  <translation>0</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title>Translations</title>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>plain/1.0</syntaxId>
+  <hidden>true</hidden>
+  <content>admin.approval=Page approval
+admin.approval.description=Configuration of the page approval workflow
+XWiki.PageApproval.ApprovalConfigurationClass_defaultApproversGroup=Default approvers group
+XWiki.PageApproval.ApprovalConfigurationClass_defaultApproversGroup.hint=The group that approves a page entering the workflow when no custom resolver applies
+XWiki.PageApproval.ApprovalConfigurationClass_workflowClasses=Workflow classes
+XWiki.PageApproval.ApprovalConfigurationClass_workflowClasses.hint=A page created with an object of one of these classes enters the approval workflow
+XWiki.PageApproval.ApprovalConfigurationClass_whitelistedClasses=Whitelisted classes
+XWiki.PageApproval.ApprovalConfigurationClass_whitelistedClasses.hint=Changes to objects of these classes keep a page approved. The list starts with comments, tags and ratings; remove a class to make its changes create a draft.
+XWiki.PageApproval.ApprovalConfigurationClass_resolverTimeout=Approvers resolver timeout (seconds)
+XWiki.PageApproval.ApprovalEventClass_action=Action
+XWiki.PageApproval.ApprovalEventClass_action_enter=Entered the workflow
+XWiki.PageApproval.ApprovalEventClass_action_submit=Submitted
+XWiki.PageApproval.ApprovalEventClass_action_approve=Approved
+XWiki.PageApproval.ApprovalEventClass_action_reject=Rejected
+XWiki.PageApproval.ApprovalEventClass_action_archive=Archived
+XWiki.PageApproval.ApprovalEventClass_action_restore=Restored
+XWiki.PageApproval.ApprovalEventClass_versionNumber=Version
+XWiki.PageApproval.ApprovalEventClass_versionDate=Version date
+XWiki.PageApproval.ApprovalEventClass_toVersion=Covers up to version
+XWiki.PageApproval.ApprovalEventClass_user=User
+XWiki.PageApproval.ApprovalEventClass_date=Date
+XWiki.PageApproval.ApprovalEventClass_comment=Comment
+XWiki.PageApproval.ApprovalSummaryClass_approved=Approved
+XWiki.PageApproval.ApprovalSummaryClass_candidateVersion=Version awaiting approval
+XWiki.PageApproval.ApprovalSummaryClass_archived=Archived
+XWiki.PageApproval.ApprovalSummaryClass_restrictionObject=Read restriction object
+XWiki.PageApproval.ApprovalSummaryClass_restrictionGroups=Read restriction groups
+XWiki.PageApproval.ApprovalSummaryClass_restrictionUsers=Read restriction users
+XWiki.PageApproval.ApproversResolverClass_appliesToClass=Applies to class
+XWiki.PageApproval.ApproversResolverClass_language=Language
+XWiki.PageApproval.ApproversResolverClass_script=Script
+XWiki.PageApproval.ApproversResolverClass_description=Description
+XWiki.PageApproval.InitializationJobClass_initializedClasses=Classes the last initialization ran with
+XWiki.PageApproval.InitializationJobClass_retryPages=Pages the next initialization retries
+pageApproval.approvers=Approvers:
+pageApproval.approvers.none=This page has no approvers group: only admins can approve it.
+pageApproval.history=Approval history
+pageApproval.status.APPROVED=approved
+pageApproval.status.CANDIDATE=awaiting approval
+pageApproval.status.DRAFT=draft
+pageApproval.indicator.displayed=Version {0}: {1}.
+pageApproval.indicator.opensOn=The page opens on the approved version {0}.
+pageApproval.indicator.noneApproved=No version of this page is approved yet: only its approvers and its creator can read it.
+pageApproval.indicator.newer=A newer version exists: {0} ({1}).
+pageApproval.indicator.archived=Page archived on {0}
+pageApproval.badge.APPROVED=Approved
+pageApproval.badge.DRAFT=Draft
+pageApproval.badge.CANDIDATE=Awaiting approval
+pageApproval.badge.ARCHIVED=Archived
+pageApproval.badge.version=v{0}
+pageApproval.badge.history=View the approval history.
+pageApproval.badge.archivedOn=on {0}
+pageApproval.badge.readersSee=Readers see:
+pageApproval.badge.newer=Newer:
+pageApproval.badge.versionStatus=v{0} ({1})
+pageApproval.action.group=Approval
+pageApproval.action.submit=Submit for approval
+pageApproval.action.approve=Approve version
+pageApproval.action.reject=Reject version
+pageApproval.action.archive=Archive
+pageApproval.action.restore=Restore
+pageApproval.action.viewApproved=View approved version
+pageApproval.action.editRule=Edit the approval rule
+pageApproval.actions.badRequest=Invalid request: the action or the page is missing.
+pageApproval.actions.invalidToken=The form token is not valid; reload the page and try again.
+pageApproval.actions.back=Back to the page
+pageApproval.actions.page=Page
+pageApproval.actions.version=version {0}
+pageApproval.actions.comment=Comment (optional)
+pageApproval.actions.confirm=Confirm
+pageApproval.actions.cancel=Cancel
+pageApproval.error.NOT_UNDER_APPROVAL=This page is not under approval.
+pageApproval.error.NOT_ALLOWED=You are not allowed to perform this action.
+pageApproval.error.NOT_CURRENT_VERSION=Only the current version can be submitted.
+pageApproval.error.NOT_A_DRAFT=This version is not a draft.
+pageApproval.error.NOT_AWAITING_APPROVAL=This version is not awaiting approval.
+pageApproval.error.ARCHIVED=The page is archived: restore it first.
+pageApproval.error.NOT_ARCHIVED=The page is not archived.
+pageApproval.error.WRITE_FAILED=Saving failed; try again later.
+pageApproval.sheet.page=Approval history of the page
+pageApproval.sheet.notUnderApproval=The page is not under approval; the events below do not apply to it.
+pageApproval.sheet.versions=Versions
+pageApproval.sheet.events=Events
+pageApproval.sheet.version=Version
+pageApproval.sheet.date=Date
+pageApproval.sheet.status=Status
+pageApproval.sheet.action=Action
+pageApproval.sheet.toVersion=Covers up to
+pageApproval.sheet.user=User
+pageApproval.sheet.comment=Comment
+pageApproval.sheet.decision.APPROVED=approved by {0} on {1}
+pageApproval.sheet.decision.CANDIDATE=submitted for approval by {0} on {1}
+pageApproval.sheet.decision.DRAFT=draft, rejected by {0} on {1}
+pageApproval.sheet.decision.covered=approved, covered by the approval of version {0} by {1} on {2}
+pageApproval.sheet.decision.superseded=draft, superseded by version {0}
+pageApproval.event.enter=Entered the workflow
+pageApproval.event.submit=Submitted
+pageApproval.event.approve=Approved
+pageApproval.event.reject=Rejected
+pageApproval.event.archive=Archived
+pageApproval.event.restore=Restored
+pageApproval.information.title=Approval
+pageApproval.dashboard.approvalStatus=Status
+pageApproval.dashboard.approvers=Approvers
+pageApproval.dashboard.awaiting=Awaiting
+pageApproval.dashboard.archived=Archived
+pageApproval.dashboard.status.approved=Approved
+pageApproval.dashboard.status.neverApproved=Never approved
+pageApproval.dashboard.status.awaiting=version {0} awaiting approval
+pageApproval.dashboard.doc.title=Title
+pageApproval.dashboard.doc.creator=Created by
+pageApproval.dashboard.doc.date=Last modified
+pageApproval.dashboard.emptyvalue=
+pageApproval.admin.resolvers=Approvers resolvers
+pageApproval.admin.resolvers.hint=Each resolver applies to the pages carrying an object of its class. It runs with the rights of the configuration page''s last author ({0}), who must be a wiki admin, with programming right for Groovy.
+pageApproval.admin.resolvers.none=No custom resolver: every page gets the default approvers group.
+pageApproval.admin.resolvers.edit=Edit the approvers resolvers
+pageApproval.admin.job=Initialization of existing pages
+pageApproval.admin.job.hint=Puts in the workflow, approved as is, the existing pages carrying an object of a workflow class added since the last initialization. Each page's approvers group is computed once: set the default group and the resolvers before running it; a page with no group can be approved by admins only.
+pageApproval.admin.job.last=Last initialization: {0}. Entered: {1}, skipped: {2}, reported: {3}.
+pageApproval.admin.job.report=View the report
+pageApproval.admin.job.never=No initialization report is available: the initialization has not run since the extension was installed or upgraded.
+pageApproval.admin.job.start=Run the initialization
+pageApproval.admin.job.entered=Pages entered, approved as is
+pageApproval.admin.job.skipped=Pages already under approval
+pageApproval.admin.job.reported=Pages reported without entering them (terminal pages, failed entries, classes already initialized)
+pageApproval.admin.job.none=None.
+pageApproval.home.title=Page approval
+rendering.macro.approvalDashboard.name=Approval dashboard
+rendering.macro.approvalDashboard.description=Lists the pages under approval you can view, with their status and approvers.
+rendering.macro.approvalDashboard.parameter.createdByMe.name=Created by me
+rendering.macro.approvalDashboard.parameter.createdByMe.description=Only the pages you created
+rendering.macro.approvalDashboard.parameter.awaitingApproval.name=Awaiting approval
+rendering.macro.approvalDashboard.parameter.awaitingApproval.description=Only the pages with a version awaiting approval
+rendering.macro.approvalDashboard.parameter.archived.name=Archived
+rendering.macro.approvalDashboard.parameter.archived.description=Only archived pages, which are otherwise left out
+pageApproval.sheet.cannotView=You cannot view this page.
+pageApproval.admin.job.state.NONE=not started
+pageApproval.admin.job.state.WAITING=waiting
+pageApproval.admin.job.state.RUNNING=running
+pageApproval.admin.job.state.FINISHED=finished
+pageApproval.actions.title=Approval action
+pageApproval.initialization.title=Approval initialization
+pageApproval.dashboard._actions=Actions
+pageApproval.dashboard.doc.author=Updated by</content>
+  <object>
+    <name>XWiki.PageApproval.Translations</name>
+    <number>0</number>
+    <className>XWiki.TranslationDocumentClass</className>
+    <guid>b00434b1-1450-5513-bcdb-7b48bfd72736</guid>
+    <class>
+      <name>XWiki.TranslationDocumentClass</name>
+      <customClass/>
+      <customMapping/>
+      <defaultViewSheet/>
+      <defaultEditSheet/>
+      <defaultWeb/>
+      <nameField/>
+      <validationScript/>
+      <scope>
+        <cache>0</cache>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <freeText>forbidden</freeText>
+        <largeStorage>0</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>scope</name>
+        <number>1</number>
+        <prettyName>Scope</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <separators>|, </separators>
+        <size>1</size>
+        <unmodifiable>0</unmodifiable>
+        <values>GLOBAL|WIKI|USER|ON_DEMAND</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </scope>
+    </class>
+    <property>
+      <scope>WIKI</scope>
+    </property>
+  </object>
+</xwikidoc>

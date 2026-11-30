@@ -1,0 +1,79 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<xwikidoc version="1.4" reference="XWiki.PageApproval.Actions" locale="">
+  <web>XWiki.PageApproval</web>
+  <name>Actions</name>
+  <language/>
+  <defaultLanguage/>
+  <translation>0</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title>$services.localization.render('pageApproval.actions.title')</title>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>xwiki/2.1</syntaxId>
+  <hidden>true</hidden>
+  <content>{{velocity}}
+## Performs an approval action: a GET shows the confirmation form, only a POST with a valid form token
+## acts. The script service also checks that this page's author holds the right the action needs.
+#set ($action = "$!request.action")
+#set ($knownActions = ['submit', 'approve', 'reject', 'archive', 'restore'])
+#if (!$knownActions.contains($action) || "$!request.page" == '')
+  {{error}}$services.rendering.escape($services.localization.render('pageApproval.actions.badRequest'), 'xwiki/2.1'){{/error}}
+#else
+  #set ($pageReference = $services.model.resolveDocument($request.page))
+  #set ($version = "$!request.version")
+  #set ($pageURL = $xwiki.getURL($pageReference))
+  #if ($request.method == 'POST')
+    #if (!$services.csrf.isTokenValid("$!request.form_token"))
+      {{error}}$services.rendering.escape($services.localization.render('pageApproval.actions.invalidToken'), 'xwiki/2.1'){{/error}}
+    #else
+      #set ($comment = "$!request.comment")
+      #if ($action == 'submit')
+        #set ($done = $services.pageApproval.submitForApproval($pageReference, $version, $comment))
+      #elseif ($action == 'approve')
+        #set ($done = $services.pageApproval.approveVersion($pageReference, $version, $comment))
+      #elseif ($action == 'reject')
+        #set ($done = $services.pageApproval.rejectVersion($pageReference, $version, $comment))
+      #elseif ($action == 'archive')
+        #set ($done = $services.pageApproval.archive($pageReference, $comment))
+      #else
+        #set ($done = $services.pageApproval.restore($pageReference, $comment))
+      #end
+      #if ($done)
+        $response.sendRedirect($pageURL)
+      #else
+        #set ($reason = "$!services.pageApproval.lastError.reason")
+        {{error}}$services.rendering.escape($services.localization.render("pageApproval.error.$reason"), 'xwiki/2.1'){{/error}}
+
+        {{html clean="false"}}&lt;p&gt;&lt;a href="$escapetool.xml($pageURL)"&gt;$escapetool.xml($services.localization.render('pageApproval.actions.back'))&lt;/a&gt;&lt;/p&gt;{{/html}}
+      #end
+    #end
+  #else
+    {{html clean="false"}}
+    &lt;form action="$escapetool.xml($doc.getURL('view'))" method="post" class="xform"&gt;
+      &lt;input type="hidden" name="form_token" value="$escapetool.xml($services.csrf.token)"/&gt;
+      &lt;input type="hidden" name="action" value="$escapetool.xml($action)"/&gt;
+      &lt;input type="hidden" name="page" value="$escapetool.xml($request.page)"/&gt;
+      &lt;input type="hidden" name="version" value="$escapetool.xml($version)"/&gt;
+      &lt;h2&gt;$escapetool.xml($services.localization.render("pageApproval.action.$action"))&lt;/h2&gt;
+      &lt;dl&gt;
+        &lt;dt&gt;&lt;label&gt;$escapetool.xml($services.localization.render('pageApproval.actions.page'))&lt;/label&gt;&lt;/dt&gt;
+        #set ($targetDocument = $xwiki.getDocument($pageReference))
+        &lt;dd&gt;&lt;a href="$escapetool.xml($pageURL)"&gt;#if ($targetDocument)$escapetool.xml($targetDocument.plainTitle)#{else}$escapetool.xml($services.model.serialize($pageReference, 'local'))#end&lt;/a&gt;#if ($version != '') ($escapetool.xml($services.localization.render('pageApproval.actions.version', [$version])))#end&lt;/dd&gt;
+        &lt;dt&gt;&lt;label for="approvalComment"&gt;$escapetool.xml($services.localization.render('pageApproval.actions.comment'))&lt;/label&gt;&lt;/dt&gt;
+        &lt;dd&gt;&lt;textarea id="approvalComment" name="comment" rows="4" cols="60"&gt;&lt;/textarea&gt;&lt;/dd&gt;
+      &lt;/dl&gt;
+      &lt;p class="buttons"&gt;
+        &lt;span class="buttonwrapper"&gt;&lt;input type="submit" class="button" value="$escapetool.xml($services.localization.render('pageApproval.actions.confirm'))"/&gt;&lt;/span&gt;
+        &lt;span class="buttonwrapper"&gt;&lt;a class="button secondary" href="$escapetool.xml($pageURL)"&gt;$escapetool.xml($services.localization.render('pageApproval.actions.cancel'))&lt;/a&gt;&lt;/span&gt;
+      &lt;/p&gt;
+    &lt;/form&gt;
+    {{/html}}
+  #end
+#end
+{{/velocity}}</content>
+</xwikidoc>

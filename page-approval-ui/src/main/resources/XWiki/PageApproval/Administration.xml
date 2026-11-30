@@ -1,0 +1,103 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<xwikidoc version="1.4" reference="XWiki.PageApproval.Administration" locale="">
+  <web>XWiki.PageApproval</web>
+  <name>Administration</name>
+  <language/>
+  <defaultLanguage/>
+  <translation>0</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title>Approval administration</title>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>xwiki/2.1</syntaxId>
+  <hidden>true</hidden>
+  <content>{{velocity}}
+## The approval section of wiki administration. Its ConfigurableClass object names no settings class, so
+## XWiki renders this page alone and the section's order is this page's: the workflow and whitelisted classes, the
+## default group, the resolvers, their timeout, then the initialization job. The settings form is this page's too,
+## its fields rendered as XWiki's ConfigurableClass sheet renders them; the job's own form comes after it closes, since
+## forms cannot nest.
+#set ($approvalConfiguration = $xwiki.getDocument('XWiki.PageApproval.ApprovalConfiguration'))
+#set ($approvalSettings = $approvalConfiguration.getObject('XWiki.PageApproval.ApprovalConfigurationClass'))
+#set ($approvalBack = "$request.getRequestURL()")
+#if ("$!request.queryString" != '')
+  #set ($approvalBack = "${approvalBack}?$request.queryString")
+#end
+## Settings fields with their labels and hints. The edit display loses the pre tags and the html macro around it, as
+## the ConfigurableClass sheet strips them.
+#macro (approvalSettingsFields $approvalNames)
+&lt;dl&gt;
+#foreach ($approvalName in $approvalNames)
+  #set ($approvalField = $approvalSettings.display($approvalName, 'edit').replaceAll('&lt;[/]?+pre&gt;', ''))
+  #set ($approvalField = $approvalField.substring($approvalField.indexOf('&lt;'), $mathtool.add(1, $approvalField.lastIndexOf('&gt;'))))
+  #set ($approvalHintKey = "XWiki.PageApproval.ApprovalConfigurationClass_${approvalName}.hint")
+  #set ($approvalHint = $services.localization.render($approvalHintKey))
+&lt;dt&gt;&lt;label for="XWiki.PageApproval.ApprovalConfigurationClass_${approvalSettings.number}_$approvalName"&gt;$escapetool.xml($approvalConfiguration.displayPrettyName($approvalName, $approvalSettings))&lt;/label&gt;#if ($approvalHint != $approvalHintKey)&lt;span class="xHint"&gt;$escapetool.xml($approvalHint)&lt;/span&gt;#end&lt;/dt&gt;
+&lt;dd&gt;$approvalField&lt;/dd&gt;
+#end
+&lt;/dl&gt;
+#end
+#if (!$approvalSettings)
+{{error}}$services.rendering.escape($services.localization.render('xe.admin.configurable.noObjectOfConfigurationClassFound', ['XWiki.PageApproval.ApprovalConfigurationClass', 'XWiki.PageApproval.ApprovalConfiguration']), 'xwiki/2.1'){{/error}}
+#else
+{{html clean="false"}}
+&lt;form id="approval-settings" method="post" action="$escapetool.xml($approvalConfiguration.getURL('save'))" class="xform"&gt;
+&lt;fieldset&gt;
+#approvalSettingsFields(['workflowClasses', 'whitelistedClasses', 'defaultApproversGroup'])
+&lt;/fieldset&gt;
+{{/html}}
+
+=== $services.rendering.escape($services.localization.render('pageApproval.admin.resolvers'), 'xwiki/2.1') ===
+
+$services.rendering.escape($services.localization.render('pageApproval.admin.resolvers.hint', [$xwiki.getPlainUserName($approvalConfiguration.authorReference)]), 'xwiki/2.1')
+
+#set ($approvalResolvers = $approvalConfiguration.getObjects('XWiki.PageApproval.ApproversResolverClass'))
+#if ($approvalResolvers.isEmpty())
+{{info}}$services.rendering.escape($services.localization.render('pageApproval.admin.resolvers.none'), 'xwiki/2.1'){{/info}}
+#else
+|=$services.rendering.escape($services.localization.render('XWiki.PageApproval.ApproversResolverClass_appliesToClass'), 'xwiki/2.1')|=$services.rendering.escape($services.localization.render('XWiki.PageApproval.ApproversResolverClass_language'), 'xwiki/2.1')|=$services.rendering.escape($services.localization.render('XWiki.PageApproval.ApproversResolverClass_description'), 'xwiki/2.1')
+## Each cell on one line: a line break ends a table row in XWiki syntax, and the escaper cannot escape one, so a
+## description of several lines would end its row there and start a second table without the header.
+#foreach ($approvalResolver in $approvalResolvers)
+|$services.rendering.escape($stringtool.normalizeSpace("$!approvalResolver.getValue('appliesToClass')"), 'xwiki/2.1')|$services.rendering.escape($stringtool.normalizeSpace("$!approvalResolver.getValue('language')"), 'xwiki/2.1')|$services.rendering.escape($stringtool.normalizeSpace("$!approvalResolver.getValue('description')"), 'xwiki/2.1')
+#end
+#end
+
+[[$services.rendering.escape($services.rendering.escape($services.localization.render('pageApproval.admin.resolvers.edit'), 'xwiki/2.1'), 'xwiki/2.1')&gt;&gt;path:$approvalConfiguration.getURL('edit', 'editor=object&amp;classname=XWiki.PageApproval.ApproversResolverClass')]]
+
+{{html clean="false"}}
+&lt;fieldset&gt;
+#approvalSettingsFields(['resolverTimeout'])
+&lt;input type="hidden" name="form_token" value="$escapetool.xml($services.csrf.token)"/&gt;
+&lt;input type="hidden" name="xredirect" value="$escapetool.xml($approvalBack)"/&gt;
+&lt;/fieldset&gt;
+&lt;div class="bottombuttons"&gt;&lt;p class="admin-buttons"&gt;&lt;span class="buttonwrapper"&gt;&lt;input class="button" type="submit" name="action_saveandcontinue" value="$escapetool.xml($services.localization.render('admin.save'))"/&gt;&lt;/span&gt;&lt;/p&gt;&lt;/div&gt;
+&lt;/form&gt;
+{{/html}}
+
+=== $services.rendering.escape($services.localization.render('pageApproval.admin.job'), 'xwiki/2.1') ===
+
+$services.rendering.escape($services.localization.render('pageApproval.admin.job.hint'), 'xwiki/2.1')
+
+#set ($approvalStatus = $services.pageApproval.initializationStatus)
+#if ($approvalStatus)
+$services.rendering.escape($services.localization.render('pageApproval.admin.job.last', [$services.localization.render("pageApproval.admin.job.state.$approvalStatus.state"), $approvalStatus.entered.size(), $approvalStatus.skipped.size(), $approvalStatus.reported.size()]), 'xwiki/2.1') [[$services.rendering.escape($services.rendering.escape($services.localization.render('pageApproval.admin.job.report'), 'xwiki/2.1'), 'xwiki/2.1')&gt;&gt;XWiki.PageApproval.InitializationJob]]
+#else
+$services.rendering.escape($services.localization.render('pageApproval.admin.job.never'), 'xwiki/2.1')
+#end
+
+{{html clean="false"}}
+&lt;form action="$escapetool.xml($xwiki.getURL('XWiki.PageApproval.InitializationJob'))" method="post"&gt;
+  &lt;input type="hidden" name="form_token" value="$escapetool.xml($services.csrf.token)"/&gt;
+  &lt;input type="hidden" name="action" value="start"/&gt;
+  &lt;span class="buttonwrapper"&gt;&lt;input type="submit" class="button" value="$escapetool.xml($services.localization.render('pageApproval.admin.job.start'))"/&gt;&lt;/span&gt;
+&lt;/form&gt;
+{{/html}}
+#end
+{{/velocity}}</content>
+</xwikidoc>

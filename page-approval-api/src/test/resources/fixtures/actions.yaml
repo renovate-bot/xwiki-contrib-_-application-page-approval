@@ -1,0 +1,432 @@
+# Fixtures for the workflow actions: status transitions, approve and reject, archive and restore,
+# and the preconditions of each ApprovalService action.
+#
+# Conventions, as in state.yaml for `history` and `events`, plus:
+# - `whitelisted` lists the versions whose differences from the version before them are all
+#   whitelisted; the approve action extends a new range over them, one at a time.
+# - `caller` gives the caller's relation to the page: `edit` (edit right on the page) and
+#   `approver` (edit right on its Approvals child).
+# - `restriction` says whether the page's read restriction is present before the action.
+# - On success, `recorded` lists the events the action appends, in write order; `user` and `date`
+#   are the caller and the action's time and are not listed. `summary` is the approval summary
+#   after the action; `restriction` and `hidden` give the page after it.
+# - On failure, `ok: false` and `recorded: []`: nothing is written. `reason` names the failed
+#   precondition; its wording is not asserted.
+defaults:
+  history:
+    - ["1.1", "2026-10-01T10:00:00Z"]
+    - ["1.2", "2026-10-02T10:00:00Z"]
+    - ["1.3", "2026-10-03T10:00:00Z"]
+    - ["1.4", "2026-10-04T10:00:00Z"]
+  whitelisted: []
+  caller: {edit: true, approver: false}
+  restriction: true
+  hidden: false
+
+fixtures:
+  # Submit
+
+  - id: submit_current_draft
+    description: An editor submits the current version, a draft.
+    flow: submitForApproval
+    input:
+      events:
+        - {action: enter, versionNumber: "1.1"}
+      version: "1.4"
+      comment: "Ready"
+    expected:
+      ok: true
+      recorded:
+        - {action: submit, versionNumber: "1.4", versionDate: "2026-10-04T10:00:00Z", comment: "Ready"}
+      summary: {approved: false, candidateVersion: "1.4", archived: false}
+      restriction: true
+    coverage: {requirement: submit, dimension: success}
+
+  - id: submit_not_current_version
+    description: Submit names the page's current version only.
+    flow: submitForApproval
+    input:
+      events:
+        - {action: enter, versionNumber: "1.1"}
+      version: "1.3"
+    expected: {ok: false, reason: not-current-version, recorded: []}
+    coverage: {requirement: submit, dimension: failure}
+
+  - id: submit_without_version
+    description: A submit naming no version fails its precondition, not as a write failure.
+    flow: submitForApproval
+    input:
+      events:
+        - {action: enter, versionNumber: "1.1"}
+    expected: {ok: false, reason: not-current-version, recorded: []}
+    coverage: {requirement: submit, dimension: failure}
+
+  - id: submit_current_already_candidate
+    description: The current version is already a candidate, not a draft.
+    flow: submitForApproval
+    input:
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: submit, versionNumber: "1.4"}
+      version: "1.4"
+    expected: {ok: false, reason: not-a-draft, recorded: []}
+    coverage: {requirement: submit, dimension: failure}
+
+  - id: submit_current_covered
+    description: The current version is covered by an approval, so it counts as approved, not as a draft.
+    flow: submitForApproval
+    input:
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: approve, versionNumber: "1.3", toVersion: "1.4"}
+      restriction: false
+      version: "1.4"
+    expected: {ok: false, reason: not-a-draft, recorded: []}
+    coverage: {requirement: submit, dimension: failure}
+
+  - id: submit_without_edit_right
+    description: Submitting needs edit right on the page.
+    flow: submitForApproval
+    input:
+      caller: {edit: false, approver: false}
+      events:
+        - {action: enter, versionNumber: "1.1"}
+      version: "1.4"
+    expected: {ok: false, reason: not-allowed, recorded: []}
+    coverage: {requirement: submit, dimension: failure}
+
+  - id: submit_by_approver_without_page_edit
+    description: Approvers may submit; an approver who lacks edit right on the page itself may not.
+    flow: submitForApproval
+    input:
+      caller: {edit: false, approver: true}
+      events:
+        - {action: enter, versionNumber: "1.1"}
+      version: "1.4"
+    expected: {ok: false, reason: not-allowed, recorded: []}
+    coverage: {requirement: submit, dimension: precedence}
+
+  - id: submit_supersedes_older_candidate
+    description: Submitting while an older version awaits approval withdraws it with a reject event first.
+    flow: submitForApproval
+    input:
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: submit, versionNumber: "1.3"}
+      version: "1.4"
+    expected:
+      ok: true
+      recorded:
+        - {action: reject, versionNumber: "1.3", versionDate: "2026-10-03T10:00:00Z", comment: "superseded by 1.4"}
+        - {action: submit, versionNumber: "1.4", versionDate: "2026-10-04T10:00:00Z"}
+      summary: {approved: false, candidateVersion: "1.4", archived: false}
+    coverage: {requirement: superseded, dimension: success}
+
+  - id: submit_on_archived_page
+    description: An archived page's drafts wait for its restoration.
+    flow: submitForApproval
+    input:
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: archive}
+      hidden: true
+      version: "1.4"
+    expected: {ok: false, reason: archived, recorded: []}
+    coverage: {requirement: submit, dimension: failure}
+
+  - id: submit_page_not_under_approval
+    description: The actions apply only to a page under approval.
+    flow: submitForApproval
+    input:
+      events: []
+      restriction: false
+      version: "1.4"
+    expected: {ok: false, reason: not-under-approval, recorded: []}
+    coverage: {requirement: submit, dimension: failure}
+
+  # Approve
+
+  - id: approve_first_approval
+    description: The first approval records the event, opens a range at the version and lifts the read restriction.
+    flow: approveVersion
+    input:
+      caller: {edit: true, approver: true}
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: submit, versionNumber: "1.4"}
+      version: "1.4"
+      comment: "OK"
+    expected:
+      ok: true
+      recorded:
+        - {action: approve, versionNumber: "1.4", versionDate: "2026-10-04T10:00:00Z", toVersion: "1.4", comment: "OK"}
+      summary: {approved: true, candidateVersion: "", archived: false}
+      restriction: false
+    coverage: {requirement: approve, dimension: success}
+
+  - id: approve_extends_over_later_whitelisted
+    description: Whitelisted saves made on top of the candidate join its range at approval time.
+    flow: approveVersion
+    input:
+      caller: {edit: false, approver: true}
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: submit, versionNumber: "1.2"}
+      whitelisted: ["1.3", "1.4"]
+      version: "1.2"
+    expected:
+      ok: true
+      recorded:
+        - {action: approve, versionNumber: "1.2", versionDate: "2026-10-02T10:00:00Z", toVersion: "1.4"}
+      summary: {approved: true, candidateVersion: "", archived: false}
+      restriction: false
+    coverage: {requirement: approve, dimension: success}
+
+  - id: approve_extension_stops_at_first_change
+    description: The extension stops at the first version that is not whitelisted, even if later ones are.
+    flow: approveVersion
+    input:
+      caller: {edit: false, approver: true}
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: submit, versionNumber: "1.1"}
+      whitelisted: ["1.2", "1.4"]
+      version: "1.1"
+    expected:
+      ok: true
+      recorded:
+        - {action: approve, versionNumber: "1.1", versionDate: "2026-10-01T10:00:00Z", toVersion: "1.2"}
+      summary: {approved: true, candidateVersion: "", archived: false}
+      restriction: false
+    coverage: {requirement: approve, dimension: precedence}
+
+  - id: approve_by_non_approver
+    description: Only approvers approve; edit right on the page is not enough.
+    flow: approveVersion
+    input:
+      caller: {edit: true, approver: false}
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: submit, versionNumber: "1.4"}
+      version: "1.4"
+    expected: {ok: false, reason: not-allowed, recorded: []}
+    coverage: {requirement: approve, dimension: failure}
+
+  - id: approve_version_not_awaiting
+    description: Approve names the version awaiting approval; a draft cannot be approved directly.
+    flow: approveVersion
+    input:
+      caller: {edit: true, approver: true}
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: submit, versionNumber: "1.3"}
+      version: "1.4"
+    expected: {ok: false, reason: not-awaiting-approval, recorded: []}
+    coverage: {requirement: approve, dimension: failure}
+
+  - id: approve_on_archived_page
+    description: A candidate submitted before archiving cannot be approved while the page is archived.
+    flow: approveVersion
+    input:
+      caller: {edit: true, approver: true}
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: submit, versionNumber: "1.4"}
+        - {action: archive}
+      hidden: true
+      version: "1.4"
+    expected: {ok: false, reason: archived, recorded: []}
+    coverage: {requirement: approve, dimension: failure}
+
+  - id: self_approval_allowed
+    description: An approver may approve a version they submitted.
+    flow: approveVersion
+    input:
+      caller: {edit: true, approver: true, user: XWiki.Alice}
+      events:
+        - {action: enter, versionNumber: "1.1", user: XWiki.Alice}
+        - {action: submit, versionNumber: "1.4", user: XWiki.Alice}
+      version: "1.4"
+    expected:
+      ok: true
+      recorded:
+        - {action: approve, versionNumber: "1.4", versionDate: "2026-10-04T10:00:00Z", toVersion: "1.4"}
+      summary: {approved: true, candidateVersion: "", archived: false}
+      restriction: false
+    coverage: {requirement: approve, dimension: success}
+
+  # Reject
+
+  - id: reject_candidate
+    description: An approver rejects the candidate; it is a draft again and the restriction stays.
+    flow: rejectVersion
+    input:
+      caller: {edit: false, approver: true}
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: submit, versionNumber: "1.4"}
+      version: "1.4"
+      comment: "Missing owner"
+    expected:
+      ok: true
+      recorded:
+        - {action: reject, versionNumber: "1.4", versionDate: "2026-10-04T10:00:00Z", comment: "Missing owner"}
+      summary: {approved: false, candidateVersion: "", archived: false}
+      restriction: true
+    coverage: {requirement: reject, dimension: success}
+
+  - id: reject_on_archived_page
+    description: Reject has no archived precondition; a pending candidate can be rejected on an archived page.
+    flow: rejectVersion
+    input:
+      caller: {edit: false, approver: true}
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: submit, versionNumber: "1.4"}
+        - {action: archive}
+      hidden: true
+      version: "1.4"
+    expected:
+      ok: true
+      recorded:
+        - {action: reject, versionNumber: "1.4", versionDate: "2026-10-04T10:00:00Z"}
+      summary: {approved: false, candidateVersion: "", archived: true}
+      hidden: true
+    coverage: {requirement: reject, dimension: precedence}
+
+  - id: reject_with_nothing_awaiting
+    description: Reject names the version awaiting approval; with none, it fails.
+    flow: rejectVersion
+    input:
+      caller: {edit: false, approver: true}
+      events:
+        - {action: enter, versionNumber: "1.1"}
+      version: "1.4"
+    expected: {ok: false, reason: not-awaiting-approval, recorded: []}
+    coverage: {requirement: reject, dimension: failure}
+
+  - id: reject_by_non_approver
+    description: Only approvers reject.
+    flow: rejectVersion
+    input:
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: submit, versionNumber: "1.4"}
+      version: "1.4"
+    expected: {ok: false, reason: not-allowed, recorded: []}
+    coverage: {requirement: reject, dimension: failure}
+
+  # Archive and restore
+
+  - id: archive_page
+    description: Archiving records the event, marks the page hidden and changes no version status.
+    flow: archive
+    input:
+      caller: {edit: false, approver: true}
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: approve, versionNumber: "1.4", toVersion: "1.4"}
+      restriction: false
+      comment: "Obsolete"
+    expected:
+      ok: true
+      recorded:
+        - {action: archive, comment: "Obsolete"}
+      summary: {approved: true, candidateVersion: "", archived: true}
+      hidden: true
+      restriction: false
+    coverage: {requirement: archive, dimension: success}
+
+  - id: archive_never_approved
+    description: A page never approved can be archived; it keeps its read restriction.
+    flow: archive
+    input:
+      caller: {edit: false, approver: true}
+      events:
+        - {action: enter, versionNumber: "1.1"}
+    expected:
+      ok: true
+      recorded:
+        - {action: archive}
+      summary: {approved: false, candidateVersion: "", archived: true}
+      hidden: true
+      restriction: true
+    coverage: {requirement: archive, dimension: success}
+
+  - id: archive_already_archived
+    description: Archive needs a page that is not archived.
+    flow: archive
+    input:
+      caller: {edit: false, approver: true}
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: archive}
+      hidden: true
+    expected: {ok: false, reason: archived, recorded: []}
+    coverage: {requirement: archive, dimension: failure}
+
+  - id: archive_by_non_approver
+    description: Only approvers archive.
+    flow: archive
+    input:
+      caller: {edit: true, approver: false}
+      events:
+        - {action: enter, versionNumber: "1.1"}
+    expected: {ok: false, reason: not-allowed, recorded: []}
+    coverage: {requirement: archive, dimension: failure}
+
+  - id: restore_page
+    description: Restoring records the event and clears the hidden flag.
+    flow: restore
+    input:
+      caller: {edit: false, approver: true}
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: archive}
+      hidden: true
+    expected:
+      ok: true
+      recorded:
+        - {action: restore}
+      summary: {approved: false, candidateVersion: "", archived: false}
+      hidden: false
+    coverage: {requirement: restore, dimension: success}
+
+  - id: restore_by_non_approver
+    description: Only approvers restore.
+    flow: restore
+    input:
+      caller: {edit: true, approver: false}
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: archive}
+      hidden: true
+    expected: {ok: false, reason: not-allowed, recorded: []}
+    coverage: {requirement: restore, dimension: failure}
+
+  - id: restore_not_archived
+    description: Restore needs an archived page.
+    flow: restore
+    input:
+      caller: {edit: false, approver: true}
+      events:
+        - {action: enter, versionNumber: "1.1"}
+    expected: {ok: false, reason: not-archived, recorded: []}
+    coverage: {requirement: restore, dimension: failure}
+
+  - id: restore_unhidden_archived_page
+    description: An editor unhid an archived page; the records still say archived, so Restore applies.
+    flow: restore
+    input:
+      caller: {edit: false, approver: true}
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: archive}
+      hidden: false
+    expected:
+      ok: true
+      recorded:
+        - {action: restore}
+      summary: {approved: false, candidateVersion: "", archived: false}
+      hidden: false
+    coverage: {requirement: restore, dimension: precedence}

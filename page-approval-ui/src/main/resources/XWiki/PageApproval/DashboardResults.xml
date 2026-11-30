@@ -1,0 +1,314 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<xwikidoc version="1.4" reference="XWiki.PageApproval.DashboardResults" locale="">
+  <web>XWiki.PageApproval</web>
+  <name>DashboardResults</name>
+  <language/>
+  <defaultLanguage/>
+  <translation>0</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title>Approval dashboard results</title>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>xwiki/2.1</syntaxId>
+  <hidden>true</hidden>
+  <content>{{include reference="XWiki.LiveTableResultsMacros" /}}
+
+{{include reference="XWiki.PageApproval.Macros" /}}
+
+{{velocity wiki="false"}}
+## The approval dashboard's rows, in the JSON of XWiki's LiveTable results, so the liveTable source reads
+## them unchanged. One query starts from each Approvals child's summary and outer-joins its page's first object of the
+## first workflow class, so a page whose class objects were removed stays listed. Filters and sort run in the query;
+## every value is a bound parameter, and column names come only from the class's own properties. The total and the
+## paging count only the pages the user may view; a page not under approval is dropped from the returned rows. This
+## page's author needs programming right, since its HQL is not one of XWiki's safe statements.
+#if ("$!request.xpage" == 'plain' || "$!request.outputSyntax" == 'plain')
+  $response.setContentType('application/json')
+#end
+#approvalWorkflowClass()
+#set ($className = $approvalWorkflowClass)
+#set ($workflowClass = $className)
+#set ($class = $xwiki.getDocument($className).getxWikiClass())
+## The row builder reads objects of $className; with no workflow class listed it reads nothing useful either way.
+## The query joins the page's first object of that class, the one the row builder displays.
+#if ($className == '')
+  #set ($className = 'XWiki.PageApproval.ApprovalSummaryClass')
+#end
+#set ($classProperties = {})
+#set ($classTypes = {})
+#set ($trueValues = ['true', '1', 'on'])
+#set ($falseValues = ['false', '0', 'off'])
+#set ($documentOrders = {'doc.title': 'page.title', 'doc.date': 'page.date', 'doc.creator': 'page.creator', 'doc.author': 'page.author', 'doc.fullName': 'page.fullName', 'doc.name': 'page.fullName'})
+#if ($workflowClass != '')
+  ## Enabled properties only, the ones the dashboard macro offers: a disabled one is a field the admin retired.
+  #foreach ($property in $class.enabledProperties)
+    #approvalPropertyTable($property)
+    #set ($discard = $classProperties.put($property.name, $approvalTable))
+    #set ($discard = $classTypes.put($property.name, $approvalType))
+  #end
+#end
+## A class field named like one of the dashboard's own columns is not a column here: the dashboard macro leaves it out,
+## and the request parameter of that name is the dashboard's own filter (archived=true would also require the class's
+## own archived field to be 1).
+#foreach ($ownColumn in ['approvalStatus', 'awaiting', 'archived', 'approvers', '_actions'])
+  #set ($discard = $classProperties.remove($ownColumn))
+#end
+## The page's columns are its class's own properties; anything else in collist is ours or a document field.
+#set ($collist = [])
+#foreach ($column in $stringtool.split("$!request.collist", ','))
+  #if ($classProperties.containsKey($column))
+    #set ($discard = $collist.add($column))
+  #end
+#end
+#set ($params = {'className': $workflowClass})
+#set ($joins = '')
+#set ($where = '')
+#set ($aliases = {})
+#macro (approvalJoin $name)
+  #if (!$aliases.containsKey($name))
+    #set ($alias = "prop${aliases.size()}")
+    #set ($discard = $aliases.put($name, $alias))
+    #set ($joins = "$joins left join $classProperties.get($name) as $alias on ${alias}.id.id = wobj.id and ${alias}.id.name = :${alias}_name")
+    #set ($discard = $params.put("${alias}_name", $name))
+  #end
+  #set ($alias = $aliases.get($name))
+#end
+#macro (approvalFlag $value)
+  #set ($flag = '')
+  #if ($trueValues.contains("$!value"))
+    #set ($flag = true)
+  #elseif ($falseValues.contains("$!value"))
+    #set ($flag = false)
+  #end
+#end
+## The values of a filter parameter, with their match parameters: several values are alternatives.
+#macro (approvalValues $param)
+  #set ($values = [])
+  #set ($rawValues = $request.getParameterValues($param))
+  #if ($rawValues)
+    #foreach ($rawValue in $rawValues)
+      #set ($discard = $values.add("$!rawValue"))
+    #end
+  #end
+  #set ($matches = [])
+  #set ($rawMatches = $request.getParameterValues("${param}_match"))
+  #if ($rawMatches)
+    #foreach ($rawMatch in $rawMatches)
+      #set ($discard = $matches.add("$!rawMatch"))
+    #end
+  #end
+#end
+## The match of the value at an index: its own, else the only one given, else the default.
+#macro (approvalMatch $index $default)
+  #set ($match = $default)
+  #if ($matches.size() &gt; $index)
+    #set ($match = $matches.get($index))
+  #elseif ($matches.size() &gt; 0)
+    #set ($match = $matches.get(0))
+  #end
+#end
+#macro (approvalWhere $conditions)
+  #if (!$conditions.isEmpty())
+    #set ($where = "$where and ($stringtool.join($conditions, ' or '))")
+  #end
+#end
+## Text: exact, prefix, partial (the default) or empty, as the liveTable source sends them.
+#macro (approvalTextFilter $field $param $key)
+  #approvalValues($param)
+  #set ($conditions = [])
+  #foreach ($value in $values)
+    #approvalMatch($foreach.index 'partial')
+    #set ($name = "${key}_v${foreach.index}")
+    #if ($match == 'empty')
+      #set ($discard = $conditions.add("($field is null or $field = '')"))
+    #elseif ($value != '')
+      #if ($match == 'exact')
+        #set ($discard = $conditions.add("$field = :$name"))
+        #set ($discard = $params.put($name, $value))
+      #else
+        #set ($discard = $conditions.add("lower($field) like :$name"))
+        #if ($match == 'prefix')
+          #set ($discard = $params.put($name, "${value.toLowerCase()}%"))
+        #else
+          #set ($discard = $params.put($name, "%${value.toLowerCase()}%"))
+        #end
+      #end
+    #end
+  #end
+  #approvalWhere($conditions)
+#end
+## Numbers and booleans: equal, less or greater, typed as the property's column.
+#macro (approvalNumberFilter $field $param $key $table $isBoolean)
+  #approvalValues($param)
+  #set ($conditions = [])
+  #foreach ($value in $values)
+    #approvalMatch($foreach.index 'equals')
+    #set ($name = "${key}_v${foreach.index}")
+    #set ($number = $NULL)
+    #if ($isBoolean)
+      #approvalFlag($value)
+      #if ($flag == true)
+        #set ($number = $numbertool.toNumber('1'))
+      #elseif ($flag == false)
+        #set ($number = $numbertool.toNumber('0'))
+      #end
+    #else
+      #set ($number = $numbertool.toNumber($value))
+    #end
+    #if ("$!number" != '')
+      #set ($operator = '=')
+      #if ($match == 'less')
+        #set ($operator = '&lt;')
+      #elseif ($match == 'greater')
+        #set ($operator = '&gt;')
+      #end
+      #set ($discard = $conditions.add("$field $operator :$name"))
+      #if ($table == 'IntegerProperty')
+        #set ($discard = $params.put($name, $number.intValue()))
+      #elseif ($table == 'LongProperty')
+        #set ($discard = $params.put($name, $number.longValue()))
+      #elseif ($table == 'FloatProperty')
+        #set ($discard = $params.put($name, $number.floatValue()))
+      #else
+        #set ($discard = $params.put($name, $number.doubleValue()))
+      #end
+    #end
+  #end
+  #approvalWhere($conditions)
+#end
+## Archived pages only on request.
+#approvalFlag($request.archived)
+#if ($flag == true)
+  #set ($where = "$where and arch.value = 1")
+#else
+  #set ($where = "$where and (arch.value is null or arch.value = 0)")
+#end
+#approvalFlag($request.awaiting)
+#if ($flag == true)
+  #set ($where = "$where and cand.value is not null and cand.value &lt;&gt; ''")
+#elseif ($flag == false)
+  #set ($where = "$where and (cand.value is null or cand.value = '')")
+#end
+## Creators and last authors as XWiki stores them: a user of the page's wiki by local name, any other with its wiki.
+## A value naming an existing page, or sent with the exact match, is a user reference (the createdByMe preset sends
+## one) and matches that user only. Any other is text typed in the column's filter, which Live Data sends with the
+## contains operator (its Users filter allows free text): it also matches as part of the stored reference, ignoring
+## case, as stock live tables match it (#livetable_addColumnToQuery).
+#foreach ($userField in ['creator', 'author'])
+  #approvalValues("doc.$userField")
+  #set ($conditions = [])
+  #foreach ($value in $values)
+    #if ($value != '')
+      #set ($name = "${userField}$foreach.index")
+      #set ($user = $services.model.resolveDocument($value))
+      #if ($user.wikiReference.name == $services.wiki.currentWikiId)
+        #set ($discard = $params.put($name, $services.model.serialize($user, 'local')))
+      #else
+        #set ($discard = $params.put($name, $services.model.serialize($user, 'default')))
+      #end
+      #approvalMatch($foreach.index 'partial')
+      #if ($match == 'exact' || $xwiki.exists($user))
+        #set ($discard = $conditions.add("page.$userField = :$name"))
+      #else
+        #set ($discard = $conditions.add("page.$userField = :$name or lower(page.$userField) like :${name}_part"))
+        #set ($discard = $params.put("${name}_part", "%${value.toLowerCase()}%"))
+      #end
+    #end
+  #end
+  #approvalWhere($conditions)
+#end
+#if ($request.getParameterValues('doc.title'))
+  #approvalTextFilter('page.title' 'doc.title' 'title')
+#end
+## A property named like a parameter the source sends with every request is never filtered ($approvalSourceParameters).
+#foreach ($propertyName in $classProperties.keySet())
+  #set ($table = $classProperties.get($propertyName))
+  #if (!$approvalSourceParameters.contains($propertyName) &amp;&amp; $request.getParameterValues($propertyName) &amp;&amp; $table != '' &amp;&amp; $table != 'DateProperty')
+    #approvalJoin($propertyName)
+    #set ($propertyAlias = $alias)
+    #if ($table == 'StringProperty' || $table == 'LargeStringProperty')
+      #approvalTextFilter("${propertyAlias}.value" $propertyName $propertyAlias)
+    #else
+      #set ($isBoolean = $classTypes.get($propertyName) == 'BooleanClass')
+      #approvalNumberFilter("${propertyAlias}.value" $propertyName $propertyAlias $table $isBoolean)
+    #end
+  #end
+#end
+## Sort: a document field or a class property, ascending unless asked otherwise.
+#set ($order = 'page.fullName')
+#set ($sort = "$!request.sort")
+#if ($documentOrders.containsKey($sort))
+  #set ($order = $documentOrders.get($sort))
+#elseif ($classProperties.containsKey($sort) &amp;&amp; "$!classProperties.get($sort)" != '')
+  #approvalJoin($sort)
+  #set ($order = "${alias}.value")
+#end
+#set ($direction = 'asc')
+#if ("$!request.dir" == 'desc')
+  #set ($direction = 'desc')
+#end
+#set ($from = "from XWikiDocument as page left join BaseObject as wobj on wobj.name = page.fullName and wobj.className = :className and wobj.number = (select min(first.number) from BaseObject as first where first.name = page.fullName and first.className = :className)$joins, XWikiDocument as child, BaseObject as sobj left join IntegerProperty as arch on arch.id.id = sobj.id and arch.id.name = 'archived' left join StringProperty as cand on cand.id.id = sobj.id and cand.id.name = 'candidateVersion' where sobj.name = child.fullName and sobj.className = 'XWiki.PageApproval.ApprovalSummaryClass' and child.name = 'Approvals' and page.space = child.space and page.name = 'WebHome' and page.translation = 0 and child.translation = 0$where")
+#set ($offset = $numbertool.toNumber("$!request.offset").intValue())
+## The liveTable source counts from 1.
+#set ($offset = $offset - 1)
+#if (!$offset || $offset &lt; 0)
+  #set ($offset = 0)
+#end
+#getAndValidateQueryLimitFromRequest('limit', 15, $limit)
+## The total and the page of rows are taken over the matching pages the user may view. A total from the
+## query, even one corrected when the result fits on a page, counts pages the user cannot view, and since the client
+## sets the limit and several values of a filter are alternatives, a filter could then read a restricted fiche's title
+## one prefix at a time through the total. So every matching name is fetched in order and checked before counting.
+#set ($visible = [])
+#foreach ($name in $services.query.hql("select page.fullName $from order by $order $direction, page.fullName").bindValues($params).execute())
+  #if ($services.security.authorization.hasAccess('view', $services.model.resolveDocument($name)))
+    #set ($discard = $visible.add($name))
+  #end
+#end
+#set ($total = $visible.size())
+#set ($items = [])
+#if ($offset &lt; $total)
+  #set ($items = $visible.subList($offset, $mathtool.min($total, $mathtool.add($offset, $limit))))
+#end
+#set ($isAdvancedUser = $xwiki.getUserPreference('usertype') == 'Advanced')
+#set ($rows = [])
+#foreach ($item in $items)
+  #set ($pageReference = $services.model.resolveDocument($item))
+  ## The service answers false for a page the user cannot view, as for one not under approval.
+  #if ($services.pageApproval.isUnderApproval($pageReference))
+    #gridresult_buildRowJSON($item $rows)
+    #set ($row = $rows.get($mathtool.sub($rows.size(), 1)))
+    ## The row builder falls back to any object carrying a column's property when the page has none of the first listed
+    ## class, while the query filters and sorts on that class's object only: its columns stay empty here too, so a row
+    ## never shows a value its filters cannot match.
+    #if ($workflowClass != '' &amp;&amp; !$xwiki.getDocument($pageReference).getObject($workflowClass))
+      #foreach ($column in $collist)
+        #set ($discard = $row.put($column, $services.localization.render('pageApproval.dashboard.emptyvalue')))
+        #set ($discard = $row.put("${column}_value", ''))
+        #set ($discard = $row.put("${column}_url", ''))
+      #end
+    #end
+    #set ($summary = $xwiki.getDocument($services.model.resolveDocument('Approvals', $pageReference)).getObject('XWiki.PageApproval.ApprovalSummaryClass'))
+    #set ($candidate = "$!summary.getValue('candidateVersion')")
+    #set ($approved = "$!summary.getValue('approved')" == '1')
+    #set ($statusKey = "pageApproval.dashboard.status.#if ($approved)approved#{else}neverApproved#end")
+    #set ($status = $escapetool.xml($services.localization.render($statusKey)))
+    #if ($candidate != '')
+      #set ($status = "$status, $escapetool.xml($services.localization.render('pageApproval.dashboard.status.awaiting', [$candidate]))")
+    #end
+    #set ($discard = $row.put('approvalStatus', $status))
+    #set ($approversHTML = "#approvalApproversHTML($pageReference)")
+    #set ($discard = $row.put('approvers', $approversHTML.trim()))
+    #set ($discard = $row.put('awaiting', $candidate != ''))
+    #set ($discard = $row.put('archived', "$!summary.getValue('archived')" == '1'))
+  #end
+#end
+#set ($map = {'reqNo': $numbertool.toNumber("$!request.reqNo").intValue(), 'totalrows': $total, 'returnedrows': $rows.size(), 'offset': $mathtool.add($offset, 1), 'rows': $rows})
+$jsontool.serialize($map)
+{{/velocity}}</content>
+</xwikidoc>

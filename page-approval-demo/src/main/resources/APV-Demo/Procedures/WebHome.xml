@@ -1,0 +1,124 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<xwikidoc version="1.4" reference="APV-Demo.Procedures.WebHome" locale="">
+  <web>APV-Demo.Procedures</web>
+  <name>WebHome</name>
+  <language/>
+  <defaultLanguage>en</defaultLanguage>
+  <translation>0</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>APV-Demo.WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title>Procedures</title>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>xwiki/2.1</syntaxId>
+  <hidden>false</hidden>
+  <content>A procedure is approved by the nearest group with admin right on a space above it: the procedure owners for this
+space, the Infrastructure procedure owners for the Infrastructure space below it.
+
+{{velocity}}
+## Lists the pages below $spaceReference carrying a $className object, keeping only those the viewer may view:
+## this script runs with its author's rights, which the list must not lend to the viewer.
+#macro (demoPages $className $spaceReference)
+  #set ($demoPages = [])
+  #set ($spacePrefix = $services.model.serialize($spaceReference, 'local'))
+  #set ($query = $services.query.xwql("from doc.object($className) as entry where doc.space like :space and doc.translation = 0 order by doc.title"))
+  #set ($query = $query.bindValue('space').literal("${spacePrefix}.").anyChars().query())
+  ## Archived pages are hidden: like search, the list leaves them out for users who do
+  ## not display hidden pages.
+  #set ($query = $query.addFilter('hidden'))
+  #foreach ($pageName in $query.setLimit(100).execute())
+    #set ($pageReference = $services.model.resolveDocument($pageName))
+    #if ($services.security.authorization.hasAccess('view', $pageReference))
+      #set ($discard = $demoPages.add($pageReference))
+    #end
+  #end
+#end
+#macro (demoPageLinks $pages $noneText)
+  #if ($pages.isEmpty())
+    &lt;p&gt;$escapetool.xml($noneText)&lt;/p&gt;
+  #else
+    &lt;ul&gt;
+    #foreach ($pageReference in $pages)
+      &lt;li&gt;&lt;a href="$escapetool.xml($xwiki.getURL($pageReference))"&gt;$escapetool.xml($xwiki.getDocument($pageReference).plainTitle)&lt;/a&gt;&lt;/li&gt;
+    #end
+    &lt;/ul&gt;
+  #end
+#end
+#set ($proceduresSpace = $doc.documentReference.lastSpaceReference)
+#set ($procedureSpaces = {
+  'procedures': $proceduresSpace,
+  'infrastructure': $services.model.createSpaceReference('Infrastructure', $proceduresSpace)
+})
+#if ($xcontext.action == 'view' &amp;&amp; "$!request.newTitle.trim()" != '')
+  #if ($procedureSpaces.containsKey("$!request.newSpace"))
+    #set ($newSpace = $procedureSpaces.get("$!request.newSpace"))
+    #set ($newTemplate = 'XWiki.PageApproval.Demo.Procedure.ProcedureTemplate')
+    #set ($newParameters = {})
+  #else
+    #set ($newError = 'Choose one of the two procedure spaces.')
+  #end
+#end
+## A "New ..." form posts its title back to this page, which opens the new page in the inline editor, filled from
+## the template. Nothing is saved before the user saves, so the values chosen in the editor are part of the first
+## save, which the approvers resolver reads. The redirect carries a form token: without one, the edit action runs
+## a page the request changed (here its title and template) in restricted mode. The form carries a token too,
+## checked here, so that only this form, not any link to this page, opens an editor holding a title it chose.
+#if ("$!newError" == '' &amp;&amp; "$!newSpace" != '')
+  #set ($newTitle = $request.newTitle.trim())
+  #set ($newName = $services.modelvalidation.transformName($newTitle))
+  #if (!$services.csrf.isTokenValid("$!request.form_token"))
+    #set ($newError = 'This form has expired: send it again.')
+  #elseif ("$!newName" == '' || !$services.modelvalidation.isValid($newName))
+    #set ($newError = 'This title cannot name a page: choose another one.')
+  #else
+    #set ($newReference = $services.model.createDocumentReference('WebHome', $services.model.createSpaceReference($newName, $newSpace)))
+    #if ($xwiki.exists($newReference))
+      #set ($newError = 'A page with this title exists already: choose another one.')
+    #elseif (!$services.security.authorization.hasAccess('edit', $newReference))
+      #set ($newError = 'You may not create a page here.')
+    #else
+      ## The parent is the page above the new one: without it, the template's parent would be copied onto the page.
+      #set ($newParent = $services.model.serialize($services.model.createDocumentReference('WebHome', $newSpace), 'local'))
+      #set ($discard = $newParameters.putAll({'template': $newTemplate, 'editor': 'inline', 'title': $newTitle,
+        'form_token': $services.csrf.token, 'parent': $newParent}))
+      $response.sendRedirect($xwiki.getURL($newReference, 'edit', $escapetool.url($newParameters)))
+      #stop
+    #end
+  #end
+#end
+
+== Procedures ==
+
+#demoPages('XWiki.PageApproval.Demo.Procedure.ProcedureClass' $proceduresSpace)
+{{html}}
+#demoPageLinks($demoPages 'No procedure yet.')
+{{/html}}
+#if ($services.security.authorization.hasAccess('edit', $doc.documentReference))
+
+== New procedure ==
+
+{{html}}
+&lt;form action="$escapetool.xml($doc.getURL())" method="post" class="xform"&gt;
+  &lt;input type="hidden" name="form_token" value="$!escapetool.xml($services.csrf.token)"/&gt;
+  &lt;dl&gt;
+    &lt;dt&gt;&lt;label for="newProcedureTitle"&gt;Title&lt;/label&gt;&lt;/dt&gt;
+    &lt;dd&gt;&lt;input type="text" id="newProcedureTitle" name="newTitle" value="$!escapetool.xml($request.newTitle)" required="required"/&gt;&lt;/dd&gt;
+    &lt;dt&gt;&lt;label for="newProcedureSpace"&gt;Space&lt;/label&gt;&lt;/dt&gt;
+    &lt;dd&gt;&lt;select id="newProcedureSpace" name="newSpace"&gt;
+      &lt;option value="procedures"&gt;Procedures&lt;/option&gt;
+      &lt;option value="infrastructure"#if ("$!request.newSpace" == 'infrastructure') selected="selected"#end&gt;Procedures / Infrastructure&lt;/option&gt;
+    &lt;/select&gt;&lt;/dd&gt;
+  &lt;/dl&gt;
+  #if ("$!newError" != '')
+  &lt;div class="box errormessage"&gt;$escapetool.xml($newError)&lt;/div&gt;
+  #end
+  &lt;p&gt;&lt;span class="buttonwrapper"&gt;&lt;input type="submit" class="button" value="New procedure"/&gt;&lt;/span&gt;&lt;/p&gt;
+&lt;/form&gt;
+{{/html}}
+#end
+{{/velocity}}</content>
+</xwikidoc>

@@ -1,0 +1,968 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<xwikidoc version="1.4" reference="XWiki.PageApproval.Demo.Setup" locale="">
+  <web>XWiki.PageApproval.Demo</web>
+  <name>Setup</name>
+  <language/>
+  <defaultLanguage/>
+  <translation>0</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>XWiki.PageApproval.WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title>Page Approval Demo Setup</title>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>xwiki/2.1</syntaxId>
+  <hidden>true</hidden>
+  <content>{{groovy}}
+// Page Approval Demo: Setup and Remove.
+//
+// It acts only on a POST from the form of APV-Demo.WebHome carrying a valid form token and a known action, and only
+// for a caller with programming right on the wiki: checking this page's author is not enough, since any user can send
+// the POST. Any other request writes nothing. Each write is checked first and reported as already done when there is
+// nothing to do, so a rerun resumes after a failure and a second Setup on a complete demo writes nothing.
+//
+// Remove undoes what Setup and the walkthrough wrote, so that Setup can restore the state the walkthrough starts from,
+// and an uninstall then leaves the wiki as it was, but for what it deliberately keeps: the initialization
+// job's record with the wiki's own pages its runs entered approved as is, and the wiki's own pages that entered with
+// PageApprovalDemoQualityTeam as their approvers.
+//
+// The password typed in the form goes into the users Setup creates, hashed by XWiki, and nowhere else: not into the
+// report, a page, another object, or a log line.
+//
+// One function per step, each returning the step's outcome, so that a step depending on another can be skipped
+// when that one failed.
+import org.xwiki.model.reference.DocumentReference
+import org.xwiki.model.reference.WikiReference
+import org.xwiki.rendering.syntax.Syntax
+import org.xwiki.security.authorization.Right
+
+def HOW_TO_CLASS = 'XWiki.PageApproval.Demo.HowTo.HowToClass'
+def PROCEDURE_CLASS = 'XWiki.PageApproval.Demo.Procedure.ProcedureClass'
+def POLICY_CLASS = 'XWiki.PageApproval.Demo.Policy.PolicyClass'
+// The extension's page, classes and field names, as the XAR class pages of page-approval-ui publish them
+// (XWiki/PageApproval/ApprovalConfigurationClass.xml, ApproversResolverClass.xml): the Java constants are private.
+def CONFIGURATION = 'XWiki.PageApproval.ApprovalConfiguration'
+def SETTINGS_CLASS = 'XWiki.PageApproval.ApprovalConfigurationClass'
+def RESOLVER_CLASS = 'XWiki.PageApproval.ApproversResolverClass'
+def DEFAULT_GROUP = 'XWiki.PageApprovalDemoQualityTeam'
+def WIKI_ADMIN = 'PageApprovalDemoWikiAdmin'
+// Each demo class's template: the scenario creates its pages from them, and Remove keeps them.
+def TEMPLATES = [(HOW_TO_CLASS): 'XWiki.PageApproval.Demo.HowTo.HowToTemplate',
+  (PROCEDURE_CLASS): 'XWiki.PageApproval.Demo.Procedure.ProcedureTemplate',
+  (POLICY_CLASS): 'XWiki.PageApproval.Demo.Policy.PolicyTemplate']
+// Remove step 2 deletes the pages below these spaces that the XAR does not ship.
+def DEMO_SPACES = ['APV-Demo.Applications', 'APV-Demo.Procedures', 'APV-Demo.Policies']
+def EXTENSION_ID = 'org.xwiki.contrib:page-approval-demo'
+// The initialization job's record, as page-approval-ui's class page publishes it (InitializationJobClass.xml): the
+// Java constants are private.
+def INITIALIZATION_JOB = 'XWiki.PageApproval.InitializationJob'
+def INITIALIZATION_JOB_CLASS = 'XWiki.PageApproval.InitializationJobClass'
+
+// The demo users: each one, in the XWiki space, and the demo groups it belongs to.
+def USERS = [
+  PageApprovalDemoContributor: [],
+  PageApprovalDemoApproverA: ['PageApprovalDemoPayrollOwners', 'PageApprovalDemoInfrastructureProcedureOwners',
+    'PageApprovalDemoQualityTeam'],
+  PageApprovalDemoApproverB: ['PageApprovalDemoCrmOwners', 'PageApprovalDemoProcedureOwners'],
+  PageApprovalDemoReader: [],
+  PageApprovalDemoWikiAdmin: []
+]
+
+// The how-to resolver: Velocity, with docRef bound. It sets $approversGroup to the owner group of
+// the application the how-to's HowToClass object names, when that page carries an ApplicationClass object with the
+// group set, and sets nothing otherwise.
+def HOW_TO_RESOLVER = '''## Page Approval Demo: the owner group of the application the how-to names, or nothing.
+#set ($howTo = $xwiki.getDocument($docRef).getObject('XWiki.PageApproval.Demo.HowTo.HowToClass'))
+#set ($application = "$!howTo.getValue('application')")
+#if ($application.trim() != '')
+  #set ($applicationReference = $services.model.resolveDocument($application.trim(), 'current', $docRef))
+  #set ($owner = $xwiki.getDocument($applicationReference).getObject('XWiki.PageApproval.Demo.Application.ApplicationClass'))
+  #set ($ownerGroup = "$!owner.getValue('ownerGroup')")
+  #if ($ownerGroup.trim() != '')
+    #set ($approversGroup = $ownerGroup.trim())
+  #end
+#end'''
+
+// The procedure resolver: Groovy, with docRef alone bound, run in a context of its own; it reaches
+// the XWikiContext through its provider. It walks the procedure's parent spaces, nearest first, and returns the first
+// group named by the first rule allowing admin and naming a group in a space's WebPreferences; nothing when no parent
+// space has one, and nothing on any error.
+def PROCEDURE_RESOLVER = '''// Page Approval Demo: the nearest group with admin right on the procedure's parent spaces, or nothing.
+// A procedure is non-terminal (&lt;Space&gt;.&lt;Procedure&gt;.WebHome), so its own space holds only its own rights: the walk
+// starts one level above it. It reads the spaces' WebPreferences only, never the wiki's XWiki.XWikiPreferences.
+import com.xpn.xwiki.XWikiContext
+import com.xpn.xwiki.web.Utils
+import javax.inject.Provider
+import org.xwiki.component.util.DefaultParameterizedType
+import org.xwiki.model.reference.DocumentReference
+
+// The values of a rule's field, split on commas only, as XWiki's rights reader does (LevelsClass and GroupsClass
+// getListFromString): a group whose name holds a space stays whole.
+def values = { value -&gt; (value ?: '').split(',').collect { it.trim() }.findAll { it } }
+try {
+  XWikiContext xcontext = Utils.getComponent(new DefaultParameterizedType(null, Provider, XWikiContext)).get()
+  def spaces = docRef.spaceReferences
+  for (int index = spaces.size() - 2; index &gt;= 0; index--) {
+    // getWiki(), not .wiki: XWikiContext is a map, and Groovy reads .wiki as its key "wiki", the wiki's name.
+    def preferences = xcontext.getWiki().getDocument(new DocumentReference('WebPreferences', spaces[index]), xcontext)
+    for (rule in preferences.getXObjects(new DocumentReference(docRef.wikiReference.name, 'XWiki', 'XWikiGlobalRights'))) {
+      // As XWiki's rights reader does: a rule allows when its allow field is 1.
+      if (rule != null &amp;&amp; rule.getIntValue('allow') == 1 &amp;&amp; values(rule.getStringValue('levels')).contains('admin')) {
+        def groups = values(rule.getStringValue('groups'))
+        if (groups) {
+          return groups[0]
+        }
+      }
+    }
+  }
+} catch (Exception e) {
+  // Nothing: the extension then fails closed.
+}
+return null'''
+
+// The two resolvers Setup writes, each with its fields.
+def RESOLVERS = [
+  [className: HOW_TO_CLASS, language: 'velocity', script: HOW_TO_RESOLVER, label: 'the how-to resolver',
+    description: "Page Approval Demo: the owner group of the how-to's application"],
+  [className: PROCEDURE_CLASS, language: 'groovy', script: PROCEDURE_RESOLVER, label: 'the procedure resolver',
+    description: "Page Approval Demo: the nearest group with admin right on the procedure's parent spaces"]
+]
+
+// A copy of the two policies the XAR ships (APV-Demo/Policies/AcceptableUse/WebHome.xml and
+// APV-Demo/Policies/PasswordRules/WebHome.xml): title, parent, scope and content. A change to either side is made to
+// the other in the same commit.
+def POLICIES = [
+  [name: 'AcceptableUse', title: 'Acceptable Use', scope: 'IT', content: '''Company IT equipment and accounts are provided for work. This policy sets what use of them is acceptable.
+
+* Use your own account only, and never share your password.
+* Install only software that IT has approved.
+* Report a lost or stolen device to IT the same day.
+* Personal use is tolerated when it is occasional and does not get in the way of work.'''],
+  [name: 'PasswordRules', title: 'Password Rules', scope: 'IT', content: '''These rules apply to every account on company systems.
+
+* A password has at least 12 characters.
+* A password is never reused across systems.
+* Change a password at once if you think someone else knows it.
+* Store passwords in the company password manager, nowhere else.''']
+]
+
+// The scenario: one row per page, read by both the player and the readout, so that the
+// actions played and the state read back change together. A row's page is &lt;page&gt;.WebHome, created from the template
+// of its first class, with its objects' values, title and content in its first save. A how-to's group repeats the
+// ownerGroup its application ships with (APV-Demo/Applications/&lt;Name&gt;/WebHome.xml) and is never read from the wiki,
+// so an owner group changed there shows as a mismatch on the how-tos that enter after the change. The states and the
+// actors bind; names and texts do not. No content holds a script macro.
+def CONTRIBUTOR = 'PageApprovalDemoContributor'
+def APPROVER_A = 'PageApprovalDemoApproverA'
+def APPROVER_B = 'PageApprovalDemoApproverB'
+def READER = 'PageApprovalDemoReader'
+def NO_APPROVERS = 'XWiki.PageApproval.NoApprovers'
+def howTo = { String application, String category -&gt;
+  [(HOW_TO_CLASS): [application: "APV-Demo.Applications.${application}.WebHome".toString(), category: category]]
+}
+def procedure = [(PROCEDURE_CLASS): [:]]
+def intended = { Map values -&gt; [approved: false, draftOnTop: false, candidate: false, archived: false] + values }
+def SCENARIO = [
+  [page: 'APV-Demo.Applications.Payroll.ResetAPayrollPassword', title: 'Reset a payroll password',
+    objects: howTo('Payroll', 'Troubleshooting'),
+    content: '''When an employee cannot sign in to the payroll tool:
+
+1. Check the employee's identity with their manager.
+1. Reset the password from the payroll tool's user administration.
+1. Give the temporary password to the employee in person.''',
+    actions: [[actor: CONTRIBUTOR, verb: 'create']],
+    intended: intended(group: 'XWiki.PageApprovalDemoPayrollOwners')],
+  [page: 'APV-Demo.Applications.Payroll.RunMonthEndPayroll', title: 'Run the month-end payroll',
+    objects: howTo('Payroll', 'Daily task'),
+    content: '''1. Import the month's timesheets.
+1. Check the totals against last month's.
+1. Start the payroll run and download its report.''',
+    actions: [[actor: CONTRIBUTOR, verb: 'create'], [actor: CONTRIBUTOR, verb: 'submit']],
+    intended: intended(candidate: true, group: 'XWiki.PageApprovalDemoPayrollOwners')],
+  [page: 'APV-Demo.Applications.CRM.ExportCrmContacts', title: 'Export CRM contacts',
+    objects: howTo('CRM', 'Daily task'),
+    content: '''1. Open the contact list and filter it.
+1. Choose Export, then CSV.
+1. Store the file in the team folder, never on a personal drive.''',
+    actions: [[actor: CONTRIBUTOR, verb: 'create'], [actor: CONTRIBUTOR, verb: 'submit'],
+      [actor: APPROVER_B, verb: 'approve'], [actor: READER, verb: 'comment', text: 'Does the export include archived contacts?'],
+      [actor: CONTRIBUTOR, verb: 'edit', text: '1. Delete the file once it is no longer needed.']],
+    intended: intended(approved: true, draftOnTop: true, group: 'XWiki.PageApprovalDemoCrmOwners')],
+  [page: 'APV-Demo.Applications.CRM.MergeDuplicateAccounts', title: 'Merge duplicate accounts',
+    objects: howTo('CRM', 'Troubleshooting'),
+    content: '''1. Search for the accounts that share a company name.
+1. Pick the account to keep.
+1. Merge the other accounts into it.''',
+    actions: [[actor: CONTRIBUTOR, verb: 'create'], [actor: CONTRIBUTOR, verb: 'submit'],
+      [actor: APPROVER_B, verb: 'reject', text: 'Add the rollback step']],
+    intended: intended(group: 'XWiki.PageApprovalDemoCrmOwners')],
+  [page: 'APV-Demo.Applications.Intranet.PostIntranetNews', title: 'Post intranet news',
+    objects: howTo('Intranet', 'Daily task'),
+    content: '''1. Write the news in the intranet's editor.
+1. Add a picture.
+1. Publish it on the home page.''',
+    actions: [[actor: CONTRIBUTOR, verb: 'create']],
+    intended: intended(group: NO_APPROVERS)],
+  [page: 'APV-Demo.Applications.Payroll.ClosePayrollPeriod', title: 'Close a payroll period',
+    objects: howTo('Payroll', 'Daily task'),
+    content: '''1. Check that every payslip was sent.
+1. Lock the period in the payroll tool.''',
+    actions: [[actor: CONTRIBUTOR, verb: 'create'], [actor: CONTRIBUTOR, verb: 'submit'],
+      [actor: APPROVER_A, verb: 'approve'], [actor: APPROVER_A, verb: 'archive', text: 'Replaced by the new payroll tool']],
+    intended: intended(approved: true, archived: true, group: 'XWiki.PageApprovalDemoPayrollOwners')],
+  [page: 'APV-Demo.Procedures.OnboardANewHire', title: 'Onboard a new hire', objects: procedure,
+    content: '''1. Create the new hire's accounts.
+1. Prepare their laptop.
+1. Book a welcome meeting with their manager.''',
+    actions: [[actor: CONTRIBUTOR, verb: 'create'], [actor: CONTRIBUTOR, verb: 'submit']],
+    intended: intended(candidate: true, group: 'XWiki.PageApprovalDemoProcedureOwners')],
+  [page: 'APV-Demo.Procedures.Infrastructure.PatchAProductionServer', title: 'Patch a production server',
+    objects: procedure,
+    content: '''1. Announce the maintenance window.
+1. Take a snapshot of the server.
+1. Apply the patches and restart it.
+1. Check the monitoring dashboards.''',
+    actions: [[actor: CONTRIBUTOR, verb: 'create'], [actor: CONTRIBUTOR, verb: 'submit'],
+      [actor: APPROVER_A, verb: 'approve']],
+    intended: intended(approved: true, group: 'XWiki.PageApprovalDemoInfrastructureProcedureOwners')],
+  [page: 'APV-Demo.Procedures.Infrastructure.MigrateTheCrmDatabase', title: 'Migrate the CRM database',
+    objects: procedure + howTo('CRM', 'Setup'),
+    content: '''1. Stop the writes to the CRM.
+1. Copy the database to the new server.
+1. Point the CRM to the new server.''',
+    actions: [[actor: CONTRIBUTOR, verb: 'create']],
+    intended: intended(group: NO_APPROVERS)]
+]
+
+def DONE = 'done'
+def ALREADY_DONE = 'already done'
+def FAILED = 'failed'
+def SKIPPED = 'skipped'
+def outcomes = []
+// Records a report row and returns its outcome, so that a step can compute its own from its rows.
+def record = { String step, String outcome, String detail = '' -&gt;
+  outcomes &lt;&lt; [step, outcome, detail]
+  outcome
+}
+// A step's outcome from its rows' outcomes: failed when one row failed or was skipped, done when one wrote, already
+// done otherwise.
+def stepOutcome = { List rows -&gt;
+  rows.any { it == FAILED || it == SKIPPED } ? FAILED : (rows.any { it == DONE } ? DONE : ALREADY_DONE)
+}
+// An exception's message, or its class's name when it has none.
+def reason = { Exception e -&gt; e.message ?: e.class.simpleName }
+// Every text in the report is escaped: page titles and error messages are not wiki syntax.
+def escape = { String text -&gt; text ? services.rendering.escape(text, Syntax.XWIKI_2_1) : '' }
+def printReport = {
+  println '|=Step|=Outcome|=Detail'
+  outcomes.each { row -&gt; println '|' + row.collect { escape(it) }.join('|') }
+  println ''
+  println "[[Back to the demo's home page&gt;&gt;doc:APV-Demo.WebHome]]"
+}
+
+def wiki = xcontext.database
+def wikiReference = new WikiReference(wiki)
+def local = { String name -&gt; new DocumentReference(wiki, 'XWiki', name) }
+def resolve = { String name, base = null -&gt;
+  base ? services.model.resolveDocument(name, 'current', base) : services.model.resolveDocument(name)
+}
+// A list field's values: a list as stored, or a string XWiki separates with spaces, commas or bars.
+def values = { value -&gt;
+  (value instanceof Collection ? value.collect { "$it" } : "${value ?: ''}".split('[ ,|]+') as List)
+    .collect { it.trim() }.findAll { it }
+}
+// A rights field's values, split on commas only, as XWiki's rights reader does (LevelsClass, UsersClass and
+// GroupsClass getListFromString).
+def ruleValues = { value -&gt; "${value ?: ''}".split(',').collect { it.trim() }.findAll { it } }
+def hasProgramming = { DocumentReference user -&gt;
+  services.security.authorization.hasAccess(Right.PROGRAM, user, wikiReference)
+}
+def password = request.getParameter('password')
+// Not named action: the scenario's closures already use that name.
+def requestedAction = request.getParameter('action')
+def actionName = requestedAction == 'remove' ? 'Remove' : 'Setup'
+
+// Step 1: the checks. Nothing is written before they all pass. Returns the refusal, or null.
+def checks = { -&gt;
+  if (!services.csrf.isTokenValid(request.getParameter('form_token'))) {
+    return 'the form token is missing or has expired: send the form again from the demo home page'
+  }
+  if (!(requestedAction in ['setup', 'remove'])) {
+    return 'the request names no action this page runs'
+  }
+  if (!hasProgramming(xcontext.userReference)) {
+    return actionName + ' needs programming right on the wiki, which you do not have'
+  }
+  if (!hasProgramming(xwiki.getDocument(new DocumentReference(wiki, ['XWiki', 'PageApproval', 'Demo'], 'Setup'))
+      .contentAuthorReference)) {
+    return 'the last user who changed the content of XWiki.PageApproval.Demo.Setup lacks programming right'
+  }
+  if (services.get('pageApproval') == null) {
+    return 'the Page Approval script service is not available: install page-approval-api'
+  }
+  // Remove takes no password.
+  if (requestedAction == 'remove') {
+    return null
+  }
+  // Two absent or two empty fields are equal, so the password is required first: a user created without one could
+  // never log in, and no later Setup would repair it, since an existing user is left as it is.
+  if (!password) {
+    return 'the form carries no password'
+  }
+  if (password != request.getParameter('password2')) {
+    return 'the two passwords differ'
+  }
+  return null
+}
+
+// The admin rule Setup writes for PageApprovalDemoWikiAdmin, and Remove deletes: allow, admin only, that user alone,
+// no group.
+def isWikiAdminRule = { rule, preferences -&gt;
+  "${rule.getValue('allow')}" == '1' &amp;&amp; ruleValues(rule.getValue('levels')) == ['admin']
+    &amp;&amp; !ruleValues(rule.getValue('groups'))
+    &amp;&amp; ruleValues(rule.getValue('users')).collect { resolve(it, preferences.documentReference) } == [local(WIKI_ADMIN)]
+}
+
+// Step 2: the users, their memberships, and the admin rule of PageApprovalDemoWikiAdmin. A user whose own row failed
+// is added to no group and given no rule.
+def usersStep = { -&gt;
+  def rows = []
+  def usable = [] as Set
+  USERS.each { name, groups -&gt;
+    def step = 'User XWiki.' + name
+    try {
+      def page = xwiki.getDocument(local(name))
+      if (!page.isNew()) {
+        if (page.getObject('XWiki.XWikiUsers') != null) {
+          rows &lt;&lt; record(step, ALREADY_DONE, 'exists, and is left as it is, password included')
+          usable &lt;&lt; name
+        } else {
+          rows &lt;&lt; record(step, FAILED, 'the page exists and is not a user')
+        }
+      } else if (xwiki.getXWiki().createUser(name, [active: '1', password: password], xcontext.context) == 1) {
+        rows &lt;&lt; record(step, DONE, 'created, active, with the password typed in the form')
+        usable &lt;&lt; name
+      } else {
+        rows &lt;&lt; record(step, FAILED, 'XWiki did not create it')
+      }
+    } catch (Exception e) {
+      rows &lt;&lt; record(step, FAILED, reason(e))
+    }
+  }
+
+  def members = [:].withDefault { [] }
+  USERS.each { name, groups -&gt; groups.each { members[it] &lt;&lt; name } }
+  members.each { group, names -&gt;
+    def step = 'Members of XWiki.' + group
+    try {
+      def page = xwiki.getDocument(local(group))
+      if (page.isNew()) {
+        rows &lt;&lt; record(step, FAILED, 'the group page is missing: install the demo again')
+        return
+      }
+      def named = page.getObjects('XWiki.XWikiGroups').findAll { it != null }
+        .collect { "${it.getValue('member') ?: ''}".trim() }.findAll { it }.collect { resolve(it, page.documentReference) }
+      def missing = names.findAll { it in usable &amp;&amp; !(local(it) in named) }
+      def unusable = names.findAll { !(it in usable) &amp;&amp; !(local(it) in named) }
+      def details = []
+      if (missing) {
+        missing.each { page.newObject('XWiki.XWikiGroups').set('member', 'XWiki.' + it) }
+        page.save('Page Approval Demo Setup: ' + missing.join(', ') + ' added', false)
+        details &lt;&lt; 'added ' + missing.join(', ')
+      }
+      if (unusable) {
+        details &lt;&lt; 'not added, since its user row failed: ' + unusable.join(', ')
+        rows &lt;&lt; record(step, SKIPPED, details.join('; '))
+      } else if (missing) {
+        rows &lt;&lt; record(step, DONE, details.join('; '))
+      } else {
+        rows &lt;&lt; record(step, ALREADY_DONE, names.join(', '))
+      }
+    } catch (Exception e) {
+      rows &lt;&lt; record(step, FAILED, reason(e))
+    }
+  }
+
+  def ruleStep = 'Admin right of XWiki.' + WIKI_ADMIN
+  if (!(WIKI_ADMIN in usable)) {
+    rows &lt;&lt; record(ruleStep, SKIPPED, 'its user row failed')
+    return stepOutcome(rows)
+  }
+  try {
+    def preferences = xwiki.getDocument(local('XWikiPreferences'))
+    def wikiAdmin = local(WIKI_ADMIN)
+    def present = preferences.getObjects('XWiki.XWikiGlobalRights').findAll { it != null }
+      .any { isWikiAdminRule(it, preferences) }
+    if (present) {
+      rows &lt;&lt; record(ruleStep, ALREADY_DONE, 'a rule on XWiki.XWikiPreferences allows admin to this user alone')
+    } else {
+      def rule = preferences.newObject('XWiki.XWikiGlobalRights')
+      rule.set('users', 'XWiki.' + WIKI_ADMIN)
+      rule.set('groups', '')
+      rule.set('levels', 'admin')
+      rule.set('allow', '1')
+      preferences.save('Page Approval Demo Setup: admin right for ' + WIKI_ADMIN, false)
+      rows &lt;&lt; record(ruleStep, DONE, 'a rule on XWiki.XWikiPreferences allows admin to this user alone')
+    }
+    // A report line only: Setup cannot take away a right it did not give, and the step has not failed, so the
+    // row is not one of the step's.
+    if (hasProgramming(wikiAdmin)) {
+      record('XWiki.' + WIKI_ADMIN + ' without programming right', FAILED, 'it has programming right through a rule '
+        + 'of this wiki that Setup did not write: the walkthrough steps that need an admin without programming right, '
+        + 'such as step 16, cannot be shown on this wiki')
+    }
+  } catch (Exception e) {
+    rows &lt;&lt; record(ruleStep, FAILED, reason(e))
+  }
+  return stepOutcome(rows)
+}
+
+// Step 3: the configuration. One save, as the current user, only if something changed or the page's last author
+// lacks programming right: that save makes the current user the author every resolver on the page runs as, so the
+// report names each resolver the save vouches for that is not one of Setup's own, as Setup would write it.
+def configurationStep = { -&gt;
+  try {
+    def config = xwiki.getDocument(resolve(CONFIGURATION))
+    if (config.isNew()) {
+      return record('Configuration', FAILED, CONFIGURATION + ' is missing: install page-approval-ui')
+    }
+    def changes = []
+    def settings = config.getObject(SETTINGS_CLASS, true)
+    def listed = values(settings.getValue('workflowClasses'))
+    def listedReferences = listed.collect { resolve(it, config.documentReference) }
+    def appended = [HOW_TO_CLASS, PROCEDURE_CLASS].findAll { !(resolve(it) in listedReferences) }
+    if (appended) {
+      settings.set('workflowClasses', listed + appended)
+      changes &lt;&lt; 'listed ' + appended.join(' then ')
+    }
+    def appliesTo = { resolver -&gt;
+      def name = "${resolver.getValue('appliesToClass') ?: ''}".trim()
+      name ? resolve(name, config.documentReference) : null
+    }
+    // A demo resolver is present when a resolver object names its class, even one an admin edited since: Setup
+    // never overwrites it, and names it in the report when it differs from its own.
+    def resolvers = config.getObjects(RESOLVER_CLASS).findAll { it != null }
+    RESOLVERS.each { own -&gt;
+      if (!resolvers.any { appliesTo(it) == resolve(own.className) }) {
+        def resolver = config.newObject(RESOLVER_CLASS)
+        resolver.set('appliesToClass', own.className)
+        resolver.set('language', own.language)
+        resolver.set('script', own.script)
+        resolver.set('description', own.description)
+        changes &lt;&lt; 'added ' + own.label
+      }
+    }
+    if (!values(settings.getValue('defaultApproversGroup'))) {
+      settings.set('defaultApproversGroup', DEFAULT_GROUP)
+      changes &lt;&lt; 'set the default approvers group to ' + DEFAULT_GROUP
+    }
+    if (!changes &amp;&amp; !hasProgramming(config.authorReference)) {
+      changes &lt;&lt; 'saved again, since its last author lacks programming right'
+    }
+    if (!changes) {
+      return record('Configuration', ALREADY_DONE, 'both classes listed, both resolvers present, a default approvers '
+        + 'group set, and its last author has programming right')
+    }
+    def normalized = { text -&gt; "${text ?: ''}".replace('\r\n', '\n').trim() }
+    def others = config.getObjects(RESOLVER_CLASS).findAll { it != null }.findAll { resolver -&gt;
+      !RESOLVERS.any { own -&gt;
+        appliesTo(resolver) == resolve(own.className) &amp;&amp; "${resolver.getValue('language')}" == own.language
+          &amp;&amp; normalized(resolver.getValue('script')) == normalized(own.script)
+      }
+    }.collect { "${it.getValue('appliesToClass') ?: 'no class'} (${it.getValue('language') ?: 'no language'})" }
+    config.save('Page Approval Demo Setup: ' + changes.join('; '), false)
+    if (others) {
+      changes &lt;&lt; ('the page also holds resolvers Setup did not write, or that differ from its own, which now run with '
+        + 'your rights: ' + others.join(', '))
+    }
+    return record('Configuration', DONE, changes.join('; '))
+  } catch (Exception e) {
+    return record('Configuration', FAILED, reason(e))
+  }
+}
+
+// Runs body with the demo user named as the context user, restored in a finally, so that no later write, and no read
+// of the readout, runs as a demo user. XWikiContext is a map: Groovy would read and write a property userReference as
+// a key, so the getter and setter are called by name.
+def asUser = { String name, Closure body -&gt;
+  def context = xcontext.context
+  def caller = context.getUserReference()
+  context.setUserReference(local(name))
+  try {
+    return body()
+  } finally {
+    context.setUserReference(caller)
+  }
+}
+// The page as stored. XWiki's cache holds this instance, so a change is made on a clone.
+def stored = { DocumentReference reference -&gt; xwiki.getXWiki().getDocument(reference, xcontext.context) }
+// Saves a changed clone as the context user, through the API: that checks the user's edit right and, this script's
+// author having programming right, records the user as the version's author, as its content author when the content
+// changed, and as the creator of a new page (api.Document.saveDocument and XWikiHibernateStore, 17.10.11).
+def saveAs = { copy, String comment, boolean minor -&gt;
+  new com.xpn.xwiki.api.Document(copy, xcontext.context).save(comment, minor)
+}
+def lastError = { -&gt; services.pageApproval.getLastError()?.message ?: 'no reason given' }
+
+// Plays one action of a row as its actor, through the service methods for the workflow's actions.
+// Returns null when the action succeeded, or the reason it was refused.
+def act = { Map row, DocumentReference reference, Map action -&gt;
+  asUser(action.actor) {
+    def service = services.pageApproval
+    def copy
+    switch (action.verb) {
+      case 'create':
+        copy = stored(reference).clone()
+        // Set before the template is read: readFromTemplate copies the template's parent onto a page with none.
+        copy.setParentReference(resolve(row.page.substring(0, row.page.lastIndexOf('.')) + '.WebHome'))
+        copy.readFromTemplate(resolve(TEMPLATES[row.objects.keySet().first()]), xcontext.context)
+        copy.setTitle(row.title)
+        copy.setContent(row.content)
+        row.objects.each { className, fields -&gt;
+          def classReference = resolve(className)
+          def object = copy.getXObject(classReference) ?: copy.newXObject(classReference, xcontext.context)
+          fields.each { field, value -&gt; object.set(field, value, xcontext.context) }
+        }
+        saveAs(copy, 'Page Approval Demo Setup: scenario page', false)
+        return null
+      case 'submit':
+        return service.submitForApproval(reference, stored(reference).version, '') ? null : lastError()
+      case 'approve':
+        return service.approveVersion(reference, stored(reference).version, '') ? null : lastError()
+      case 'reject':
+        return service.rejectVersion(reference, stored(reference).version, action.text) ? null : lastError()
+      case 'archive':
+        return service.archive(reference, action.text) ? null : lastError()
+      case 'comment':
+        copy = stored(reference).clone()
+        def comment = copy.newXObject(resolve('XWiki.XWikiComments'), xcontext.context)
+        comment.set('author', 'XWiki.' + action.actor, xcontext.context)
+        comment.set('date', new Date(), xcontext.context)
+        comment.set('comment', action.text, xcontext.context)
+        // A minor version, as XWiki's own comment form saves one (CommentAddAction).
+        saveAs(copy, 'Added comment', true)
+        return null
+      case 'edit':
+        copy = stored(reference).clone()
+        copy.setContent(copy.content + '\n' + action.text)
+        saveAs(copy, 'Page Approval Demo Setup: scenario edit', false)
+        return null
+    }
+    return 'Setup has no action ' + action.verb
+  }
+}
+
+// Plays a row's actions in order. A refused action, or one that throws, stops the page there: its later actions are
+// not played. Returns the outcome and the detail.
+def play = { Map row, DocumentReference reference -&gt;
+  def played = []
+  for (action in row.actions) {
+    def refusal
+    try {
+      refusal = act(row, reference, action)
+    } catch (Exception e) {
+      refusal = reason(e)
+    }
+    if (refusal != null) {
+      return [FAILED, (played ? 'played: ' + played.join(', ') + '; ' : '') + action.verb + ' by ' + action.actor
+        + ' refused: ' + refusal + '; the later actions not played']
+    }
+    played &lt;&lt; action.verb + ' by ' + action.actor
+  }
+  return [DONE, 'played: ' + played.join(', ')]
+}
+
+// The readout: the page's state read through the script service as the caller,
+// compared with the row's intended state, never with what was played. It writes nothing. Returns whether the page is
+// at its intended state, and the detail giving its actual state, and the intended one beside each difference.
+def readout = { Map row, DocumentReference reference -&gt;
+  if (!xwiki.exists(reference)) {
+    return [false, 'away from its intended state: the page does not exist']
+  }
+  def service = services.pageApproval
+  def document = stored(reference)
+  def current = document.version
+  def statuses = service.getVersionStatuses(reference)
+  def underApproval = service.isUnderApproval(reference)
+  def approved = service.getLatestApprovedVersion(reference)
+  def currentStatus = statuses.find { it.version == current }?.status?.name()
+  def candidate = statuses.find { it.status.name() == 'CANDIDATE' }?.version
+  def archived = service.getArchive(reference) != null
+  def groups = service.getApproversGroups(reference)
+  def groupNames = groups ? groups.collect { services.model.serialize(it, 'local') }.join(', ') : 'none'
+  def wanted = row.intended
+  def gaps = []
+  if (!underApproval) {
+    gaps &lt;&lt; 'under approval: intended yes, actual no'
+  }
+  if (wanted.approved != (approved != null)) {
+    gaps &lt;&lt; 'approved version: intended ' + (wanted.approved ? 'one' : 'none') + ', actual ' + (approved ?: 'none')
+  }
+  if (wanted.draftOnTop &amp;&amp; currentStatus != 'DRAFT') {
+    gaps &lt;&lt; 'current version ' + current + ': intended a draft, actual ' + (currentStatus ? currentStatus.toLowerCase() : 'no status')
+  }
+  if (wanted.candidate != (candidate != null)) {
+    gaps &lt;&lt; 'candidate: intended ' + (wanted.candidate ? 'one' : 'none') + ', actual ' + (candidate ?: 'none')
+  }
+  if (wanted.archived != archived) {
+    gaps &lt;&lt; 'archived: intended ' + (wanted.archived ? 'yes' : 'no') + ', actual ' + (archived ? 'yes' : 'no')
+  }
+  if (groups != [resolve(wanted.group)]) {
+    gaps &lt;&lt; 'approvers: intended ' + wanted.group + ', actual ' + groupNames
+  }
+  def actual = [underApproval ? 'under approval' : 'not under approval', approved ? 'approved ' + approved : 'never approved',
+    'current ' + current + ' ' + (currentStatus ? currentStatus.toLowerCase() : 'with no status'),
+    candidate ? 'candidate ' + candidate : 'no candidate', archived ? 'archived' : 'not archived', 'approvers ' + groupNames]
+  // A row with a comment: the version of the first save its actor made, found in the page's history so that a page
+  // Setup skipped is read the same way, is covered by the approval.
+  def commenter = row.actions.find { it.verb == 'comment' }?.actor
+  if (commenter) {
+    // JRCS's Version.compareTo gives CVS's archive order, newest first, so the comparison is reversed: a later save by
+    // the same user must not stand in for the comment.
+    def commentVersion = (document.getRevisions(xcontext.context) as List).sort { a, b -&gt; b &lt;=&gt; a }
+      .collect { "$it".toString() }.find {
+      resolve("${document.getRevisionInfo(it, xcontext.context)?.author ?: ''}") == local(commenter)
+    }
+    def covered = commentVersion != null &amp;&amp; service.getApproval(reference, commentVersion) != null
+    if (!covered) {
+      gaps &lt;&lt; 'comment version ' + (commentVersion ?: 'not found') + ': intended covered by the approval, actual not'
+    }
+    actual &lt;&lt; 'comment version ' + (commentVersion ?: 'not found') + (covered ? ' covered by the approval' : ' not covered')
+  }
+  return [gaps.isEmpty(), (gaps ? 'away from its intended state (' + gaps.join('; ') + ')' : 'at its intended state')
+    + ': ' + actual.join(', ')]
+}
+
+// Step 4: the scenario. A page that exists is skipped whatever its state and reported already done, since Setup has
+// nothing to do for it; its detail gives its actual state next to the intended one, so a page left
+// halfway, or moved by the walkthrough, shows away from its intended state while the step stays already done, as a
+// check on a fresh wiki expects after walkthrough steps 12 and 14. A page this run played is reported failed when
+// an action was refused or it ended away from its intended state. With notPlayed, when step 2 or 3 failed, no page is
+// played and each is only read, so the report still gives every page's state: the readout writes
+// nothing.
+def scenarioStep = { boolean notPlayed -&gt;
+  def rows = []
+  SCENARIO.each { row -&gt;
+    def step = 'Page ' + row.page
+    def played = null
+    try {
+      def reference = resolve(row.page + '.WebHome')
+      if (notPlayed) {
+        played = [SKIPPED, 'not played']
+      } else {
+        played = xwiki.exists(reference) ? [ALREADY_DONE, 'exists, so not played'] : play(row, reference)
+      }
+      def state = readout(row, reference)
+      rows &lt;&lt; record(step, played[0] == DONE &amp;&amp; !state[0] ? FAILED : played[0], played[1] + '; ' + state[1])
+    } catch (Exception e) {
+      // The actions this run played stay in the detail when the readout throws after them.
+      rows &lt;&lt; record(step, FAILED, (played ? played[1] + '; the readout failed: ' : '') + reason(e))
+    }
+  }
+  return stepOutcome(rows)
+}
+
+// Step 5: the policies, created outside the workflow while PolicyClass is not a workflow class; Setup never lists
+// it, and never runs the initialization job: walkthrough step 17 does both.
+def policiesStep = { -&gt;
+  def rows = []
+  try {
+    def settings = xwiki.getDocument(resolve(CONFIGURATION)).getObject(SETTINGS_CLASS)
+    def policyListed = settings != null &amp;&amp; values(settings.getValue('workflowClasses'))
+      .collect { resolve(it, resolve(CONFIGURATION)) }.contains(resolve(POLICY_CLASS))
+    POLICIES.each { policy -&gt;
+      def step = 'Policy APV-Demo.Policies.' + policy.name
+      try {
+        def reference = new DocumentReference(wiki, ['APV-Demo', 'Policies', policy.name], 'WebHome')
+        if (xwiki.exists(reference)) {
+          rows &lt;&lt; record(step, ALREADY_DONE, 'exists')
+        } else if (policyListed) {
+          rows &lt;&lt; record(step, FAILED, 'missing, and not created: PolicyClass is a workflow class, so the policy '
+            + 'would enter the workflow as a draft, which is not the page walkthrough step 17 enters')
+        } else {
+          def page = xwiki.getDocument(reference)
+          page.setTitle(policy.title)
+          page.setParent('APV-Demo.Policies.WebHome')
+          page.setSyntaxId('xwiki/2.1')
+          page.setDefaultLocale(Locale.ENGLISH)
+          page.setContent(policy.content)
+          page.newObject(POLICY_CLASS).set('scope', policy.scope)
+          page.save('Page Approval Demo Setup: policy', false)
+          rows &lt;&lt; record(step, DONE, 'created outside the workflow, as the XAR ships it')
+        }
+      } catch (Exception e) {
+        rows &lt;&lt; record(step, FAILED, reason(e))
+      }
+    }
+  } catch (Exception e) {
+    rows &lt;&lt; record('Policies', FAILED, reason(e))
+  }
+  return stepOutcome(rows)
+}
+
+// Waits for the end of the initialization job's run in progress, if any, without starting one, and tells whether there
+// was one. A run reads the workflow classes when it starts and writes its record when it ends, and a page it reaches
+// after step 2 deleted it is read as a new page and can be entered, leaving an Approvals child below the three spaces;
+// so Remove waits before step 2, and again before step 4 reads the record, for a run started meanwhile.
+// startInitialization() also joins the run in progress, but starts a run when that one has just ended, a first run
+// when it was a first run that failed before writing its record.
+//
+// The job itself, its run in progress or its last run, or null when none ran since the wiki started. The script service
+// hands out no job, only whether a run started and a copy of its report, since a script holding the job could run it
+// again as another user; that report has neither a way to wait nor the job's log, which Remove reports. This script
+// runs with programming right and ships with the API at the same version, so it reaches the job by the id the API
+// gives it, from the job executor, which keeps the last job of each id.
+def initializationJob = { -&gt;
+  services.component.getInstance(org.xwiki.job.JobExecutor)
+    .getJob(org.xwiki.contrib.pageapproval.internal.job.InitializationRequest.id(wikiReference))
+}
+def awaitInitialization = { -&gt;
+  def job = initializationJob()
+  if (job == null || job.status.state == org.xwiki.job.event.status.JobStatus.State.FINISHED) {
+    return false
+  }
+  job.join()
+  return true
+}
+
+// Remove step 2: the pages. One delete job over every page carrying a demo class object but the classes' templates,
+// and every page below the three demo spaces that the XAR does not ship, hidden pages included (an HQL query applies
+// no hidden filter), so each deleted page's Approvals child and WebPreferences there go with it. Each page alone, never
+// with its children: a deep request deletes a space home's whole space, nested spaces included, and that choice holds
+// for every page of the job (DeleteJob, EntityRequest.isDeep, XWiki 17.10.11), so with children a demo class object on
+// a page outside the demo's spaces would take the wiki's own pages below it. Outside the spaces, the extension deletes
+// the Approvals child of each page under approval the job deleted, once the job has finished. The request comes from
+// the request factory, which gives it the id the extension's delete listener needs. The later steps run whatever its
+// outcome: none of them reads what it deletes.
+def removePagesStep = { -&gt;
+  try {
+    def waited = awaitInitialization() ? "waited for the initialization job's run in progress; " : ''
+    def repository = services.component.getInstance(org.xwiki.extension.repository.InstalledExtensionRepository, 'xar')
+    def demo = repository.getInstalledExtension(EXTENSION_ID, 'wiki:' + wiki) ?: repository.getInstalledExtension(EXTENSION_ID, null)
+    if (demo == null) {
+      return record('Pages', FAILED, waited + 'the installed demo extension was not found, so the pages it ships cannot be told '
+        + 'from the others: nothing deleted')
+    }
+    def shipped = demo.xarPackage.entries.collect { services.model.serialize(it, 'local') } as Set
+    def templates = TEMPLATES.values() as Set
+    def carrying = services.query.hql('select distinct doc.fullName from XWikiDocument doc, BaseObject obj '
+      + 'where obj.name = doc.fullName and obj.className in (:classes)').bindValue('classes', TEMPLATES.keySet() as List)
+      .execute().findAll { !(it in templates) }
+    def below = DEMO_SPACES.collectMany { space -&gt;
+      services.query.hql('select doc.fullName from XWikiDocument doc where doc.space = :space or doc.space like :below')
+        .bindValue('space', space).bindValue('below', space + '.%').execute()
+    }.findAll { !(it in shipped) }
+    def selected = (carrying + below).unique().sort()
+    if (!selected) {
+      return record('Pages', ALREADY_DONE, waited + 'no page to delete')
+    }
+    def deleteRequest = services.refactoring.requestFactory.createDeleteRequest(selected.collect { resolve(it) })
+    deleteRequest.setDeep(false)
+    def job = services.refactoring.delete(deleteRequest)
+    if (job == null) {
+      return record('Pages', FAILED, waited + 'the delete job did not start: ' + (services.refactoring.lastError?.message ?: 'no reason given'))
+    }
+    job.join()
+    def left = selected.findAll { xwiki.exists(it) }
+    def errors = job.status.logTail.getLogEvents(org.xwiki.logging.LogLevel.ERROR).collect { it.formattedMessage }
+    def deleted = selected - left
+    def details = [waited + 'deleted ' + (deleted ? deleted.join(', ') : 'none')]
+    if (left) {
+      details &lt;&lt; 'still there: ' + left.join(', ')
+    }
+    if (errors) {
+      details &lt;&lt; 'the job logged: ' + errors.join('; ')
+    }
+    return record('Pages', left || errors ? FAILED : DONE, details.join('; '))
+  } catch (Exception e) {
+    return record('Pages', FAILED, reason(e))
+  }
+}
+
+// Remove step 3: the configuration. The resolvers applying to HowToClass or ProcedureClass, the three demo classes
+// from the workflow classes, and the default approvers group while it is still the demo's. One save, as the current
+// user, only if something changed: that save makes the current user the author every remaining resolver runs as, and
+// Remove's caller has programming right, so a Groovy resolver of the wiki's own keeps running.
+def removeConfigurationStep = { -&gt;
+  try {
+    def config = xwiki.getDocument(resolve(CONFIGURATION))
+    if (config.isNew()) {
+      return record('Configuration', ALREADY_DONE, CONFIGURATION + ' does not exist: nothing to remove')
+    }
+    def changes = []
+    def demoClasses = TEMPLATES.keySet().collect { resolve(it) }
+    def resolvers = config.getObjects(RESOLVER_CLASS).findAll { it != null }.findAll { resolver -&gt;
+      def name = "${resolver.getValue('appliesToClass') ?: ''}".trim()
+      name &amp;&amp; resolve(name, config.documentReference) in [resolve(HOW_TO_CLASS), resolve(PROCEDURE_CLASS)]
+    }
+    if (resolvers) {
+      changes &lt;&lt; 'removed ' + resolvers.collect { "the resolver for ${it.getValue('appliesToClass')} (${it.getValue('language')})" }.join(', ')
+      resolvers.each { config.removeObject(it) }
+    }
+    def settings = config.getObject(SETTINGS_CLASS)
+    if (settings != null) {
+      def listed = values(settings.getValue('workflowClasses'))
+      def unlisted = listed.findAll { resolve(it, config.documentReference) in demoClasses }
+      if (unlisted) {
+        settings.set('workflowClasses', listed - unlisted)
+        changes &lt;&lt; 'unlisted ' + unlisted.join(', ')
+      }
+      if (values(settings.getValue('defaultApproversGroup')).collect { resolve(it, config.documentReference) } == [resolve(DEFAULT_GROUP)]) {
+        settings.set('defaultApproversGroup', '')
+        changes &lt;&lt; 'cleared the default approvers group, ' + DEFAULT_GROUP
+      }
+    }
+    if (!changes) {
+      return record('Configuration', ALREADY_DONE, 'no demo resolver, no demo class listed, and the default approvers '
+        + 'group is not ' + DEFAULT_GROUP)
+    }
+    config.save('Page Approval Demo Remove: ' + changes.join('; '), false)
+    return record('Configuration', DONE, changes.join('; '))
+  } catch (Exception e) {
+    return record('Configuration', FAILED, reason(e))
+  }
+}
+
+// Remove step 4: the initialization record. When the job's last run recorded a demo class, it runs once more, so that
+// the class list it records holds none and a later walkthrough step 17 finds PolicyClass newly listed. On a wiki whose
+// job never ran, it runs none: a first run would approve as is every page of the listed classes. The record is read
+// only after any run in progress has ended (awaitInitialization), since a run that started before step 3's save
+// records the demo's classes when it ends. startInitialization joins a run started meanwhile, like a run of its own,
+// so the record is read again after each run, and a second run started when the first still left a demo class there.
+def initializationStep = { -&gt;
+  def step = 'Initialization job'
+  try {
+    def demoClasses = TEMPLATES.keySet().collect { resolve(it) }
+    // Null when the job never ran on this wiki, else whether its last run recorded a demo class.
+    def recordsDemo = { -&gt;
+      def jobRecord = xwiki.getDocument(resolve(INITIALIZATION_JOB)).getObject(INITIALIZATION_JOB_CLASS)
+      jobRecord == null ? null : values(jobRecord.getValue('initializedClasses'))
+        .any { resolve(it, resolve(INITIALIZATION_JOB)) in demoClasses }
+    }
+    // A run that started before step 3's save records the demo's classes when it ends, so the record is read once it
+    // has.
+    def waited = awaitInitialization() ? 'waited for the run in progress; ' : ''
+    def recorded = recordsDemo()
+    if (recorded == null) {
+      return record(step, ALREADY_DONE, waited + 'the job never ran on this wiki, and a first run would approve as is every page '
+        + 'of the listed classes: none run')
+    }
+    if (!recorded) {
+      return record(step, ALREADY_DONE, waited + 'its last run recorded no demo class: none run')
+    }
+    def entered = []
+    def reportedOnly = []
+    def skipped = 0
+    def errors = []
+    def runs = 0
+    // At most two runs: a second only when the first, the run in progress that startInitialization() joined, still
+    // left a demo class recorded. The record is read once per run, so the count, the detail and the outcome agree.
+    while (recorded &amp;&amp; runs &lt; 2) {
+      if (!services.pageApproval.startInitialization()) {
+        return record(step, FAILED, 'the job did not start: ' + lastError())
+      }
+      // The run startInitialization() started or joined: the executor registers a job under its id before it returns.
+      def job = initializationJob()
+      job.join()
+      runs++
+      entered.addAll(job.status.entered.collect { services.model.serialize(it, 'local') })
+      reportedOnly.addAll(job.status.reported.collect { services.model.serialize(it, 'local') })
+      skipped += job.status.skipped.size()
+      errors.addAll(job.status.logTail.getLogEvents(org.xwiki.logging.LogLevel.ERROR).collect { it.formattedMessage })
+      recorded = recordsDemo()
+    }
+    def details = [waited + 'ran ' + (runs == 1 ? 'once' : 'twice'), 'entered ' + (entered ? entered.join(', ') : 'none'),
+      'skipped ' + skipped + ' already under approval', 'reported without entering ' + (reportedOnly ? reportedOnly.join(', ') : 'none')]
+    if (errors) {
+      details &lt;&lt; 'the job logged: ' + errors.join('; ')
+    }
+    if (recorded) {
+      details &lt;&lt; 'its record still names a demo class'
+    }
+    return record(step, recorded || errors ? FAILED : DONE, details.join('; '))
+  } catch (Exception e) {
+    return record(step, FAILED, reason(e))
+  }
+}
+
+// Remove step 5: the admin rule of PageApprovalDemoWikiAdmin, then the five demo users. Deleting a user page takes the
+// user out of every group (RightsManagerListener on DocumentDeletedEvent, XWiki 17.10.11), so the shipped groups are
+// left empty for the uninstall.
+def removeUsersStep = { -&gt;
+  def rows = []
+  def ruleStep = 'Admin right of XWiki.' + WIKI_ADMIN
+  try {
+    def preferences = xwiki.getDocument(local('XWikiPreferences'))
+    def rules = preferences.getObjects('XWiki.XWikiGlobalRights').findAll { it != null &amp;&amp; isWikiAdminRule(it, preferences) }
+    if (rules) {
+      rules.each { preferences.removeObject(it) }
+      preferences.save('Page Approval Demo Remove: admin right of ' + WIKI_ADMIN + ' removed', false)
+      rows &lt;&lt; record(ruleStep, DONE, 'the rule on XWiki.XWikiPreferences allowing admin to this user alone removed')
+    } else {
+      rows &lt;&lt; record(ruleStep, ALREADY_DONE, 'no rule on XWiki.XWikiPreferences allows admin to this user alone')
+    }
+  } catch (Exception e) {
+    rows &lt;&lt; record(ruleStep, FAILED, reason(e))
+  }
+  USERS.each { name, groups -&gt;
+    def step = 'User XWiki.' + name
+    try {
+      def page = xwiki.getDocument(local(name))
+      if (page.isNew()) {
+        rows &lt;&lt; record(step, ALREADY_DONE, 'no such user')
+      } else if (page.getObject('XWiki.XWikiUsers') == null) {
+        rows &lt;&lt; record(step, ALREADY_DONE, 'the page is not a user, and is left as it is')
+      } else {
+        page.delete()
+        rows &lt;&lt; record(step, DONE, 'deleted, and so taken out of every group')
+      }
+    } catch (Exception e) {
+      rows &lt;&lt; record(step, FAILED, reason(e))
+    }
+  }
+  return stepOutcome(rows)
+}
+
+if (request.method != 'POST') {
+  println "This page runs the demo's Setup and Remove when an admin with programming right sends one of their forms from [[the demo's home page&gt;&gt;doc:APV-Demo.WebHome]]. It writes nothing otherwise."
+  return
+}
+def refusal = checks()
+if (refusal) {
+  record('Checks', FAILED, refusal)
+  (requestedAction == 'remove' ? ['Pages', 'Configuration', 'Initialization job', 'Rights and users']
+    : ['Users', 'Configuration', 'Scenario', 'Policies']).each { record(it, SKIPPED, 'the checks failed') }
+  printReport()
+  return
+}
+record('Checks', DONE)
+def stepOutcomes = [:]
+if (requestedAction == 'remove') {
+  stepOutcomes.pages = removePagesStep()
+  stepOutcomes.configuration = removeConfigurationStep()
+  // The job runs only once step 3 has succeeded or found nothing to do, so that the
+  // configuration lists no demo class when it records the class list.
+  stepOutcomes.initialization = stepOutcomes.configuration in [DONE, ALREADY_DONE] ? initializationStep()
+    : record('Initialization job', SKIPPED, 'not run, since Configuration failed')
+  stepOutcomes.users = removeUsersStep()
+  printReport()
+  return
+}
+stepOutcomes.users = usersStep()
+stepOutcomes.configuration = configurationStep()
+// The scenario runs only once steps 2 and 3 have succeeded or found nothing to do: a
+// page created before its class is listed never enters the workflow at creation, and an approver missing from a group
+// is refused the scenario's actions, leaving a page halfway that a rerun skips.
+def failedSteps = [Users: stepOutcomes.users, Configuration: stepOutcomes.configuration]
+  .findAll { label, outcome -&gt; !(outcome in [DONE, ALREADY_DONE]) }.keySet()
+if (failedSteps) {
+  record('Scenario', SKIPPED, 'not played, since ' + failedSteps.join(' and ') + ' failed')
+}
+stepOutcomes.scenario = scenarioStep(!failedSteps.isEmpty())
+stepOutcomes.policies = policiesStep()
+printReport()
+{{/groovy}}</content>
+</xwikidoc>

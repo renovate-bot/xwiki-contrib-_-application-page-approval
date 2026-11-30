@@ -1,0 +1,172 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<xwikidoc version="1.4" reference="XWiki.PageApproval.Macros" locale="">
+  <web>XWiki.PageApproval</web>
+  <name>Macros</name>
+  <language/>
+  <defaultLanguage/>
+  <translation>0</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title>Approval macros</title>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>xwiki/2.1</syntaxId>
+  <hidden>true</hidden>
+  <content>{{velocity output="false"}}
+## Shared by the approval banner, menu, sheet and information panel. Reads only through $services.pageApproval, which
+## returns nothing for a page the current user cannot view.
+## One read of the statuses: the default version is the latest covered one, else the current one.
+## The menu and the banner both call it on every view, so the service's two reads are kept in a request attribute,
+## keyed by page and user since the service answers by the current user's view right, and made once per request. A
+## script in the same request could replace the attribute, but only to change what this request displays, which a
+## script can do anyway; the actions recheck everything on the server.
+#macro (approvalRead $approvalPage)
+  #set ($approvalReadKey = "pageApproval.read|$services.model.serialize($approvalPage, 'default')|$!xcontext.userReference")
+  #set ($approvalReadCache = $request.getAttribute($approvalReadKey))
+  #if (!$approvalReadCache)
+    #set ($approvalReadCache = {'statuses': $services.pageApproval.getVersionStatuses($approvalPage), 'archive': $services.pageApproval.getArchive($approvalPage)})
+    #set ($discard = $request.setAttribute($approvalReadKey, $approvalReadCache))
+  #end
+  #set ($approvalDisplayed = $doc.version)
+  #set ($approvalCurrent = $xwiki.getDocument($approvalPage).version)
+  #set ($approvalStatuses = {})
+  #set ($approvalEntries = {})
+  #set ($approvalDefault = $approvalCurrent)
+  #set ($approvalLatest = '')
+  #foreach ($approvalVersionStatus in $approvalReadCache.statuses)
+    #set ($discard = $approvalStatuses.put($approvalVersionStatus.version, "$approvalVersionStatus.status"))
+    #set ($discard = $approvalEntries.put($approvalVersionStatus.version, $approvalVersionStatus))
+    #if ("$approvalVersionStatus.status" == 'APPROVED')
+      #set ($approvalDefault = $approvalVersionStatus.version)
+      #set ($approvalLatest = $approvalVersionStatus.version)
+    #end
+  #end
+  #set ($approvalStatus = "$!approvalStatuses.get($approvalDisplayed)")
+  #set ($approvalCurrentStatus = "$!approvalStatuses.get($approvalCurrent)")
+  #set ($approvalArchive = $approvalReadCache.archive)
+  #set ($approvalChild = $services.model.resolveDocument('Approvals', $approvalPage))
+  #set ($approvalArchived = "$!approvalArchive" != '')
+#end
+## A version's status as the history sheet and the banner word it, in $approvalStatusText: who gave it
+## and when, from the VersionStatus the service returns. A hand-edited event may lack its user or its date, and then
+## the bare status shows. A candidate a newer submission withdrew names that version instead: its reject event's user
+## is the newer version's submitter, not an approver who rejected it.
+#macro (approvalStatusText $approvalEntry)
+  #if ("$!approvalEntry.supersedingVersion" != '')
+    #set ($approvalStatusText = $services.localization.render('pageApproval.sheet.decision.superseded', [$approvalEntry.supersedingVersion]))
+  #elseif ("$!approvalEntry.user" == '' || "$!approvalEntry.actionDate" == '')
+    #set ($approvalStatusText = $services.localization.render("pageApproval.status.$!approvalEntry.status"))
+  #elseif ("$!approvalEntry.approvedVersion" != '' &amp;&amp; $approvalEntry.approvedVersion != $approvalEntry.version)
+    #set ($approvalStatusText = $services.localization.render('pageApproval.sheet.decision.covered', [$approvalEntry.approvedVersion, $xwiki.getPlainUserName($approvalEntry.user), $xwiki.formatDate($approvalEntry.actionDate)]))
+  #else
+    #set ($approvalStatusText = $services.localization.render("pageApproval.sheet.decision.$approvalEntry.status", [$xwiki.getPlainUserName($approvalEntry.user), $xwiki.formatDate($approvalEntry.actionDate)]))
+  #end
+#end
+## The approval actions the current user may take on the displayed version and on the page, in
+## $approvalActions, each a map of action, version ('' for a page action), icon, and whether it acts on the version
+## (shown in the banner too) rather than on the page (menu only). The menu and the banner both read this list, so they
+## cannot disagree on who sees which. Call #approvalRead first.
+#macro (approvalActionList $approvalPage)
+  #set ($approvalActions = [])
+  #if ($approvalDisplayed == $approvalCurrent &amp;&amp; $approvalStatus == 'DRAFT' &amp;&amp; !$approvalArchived &amp;&amp; $services.security.authorization.hasAccess('edit', $approvalPage))
+    #set ($discard = $approvalActions.add({'action': 'submit', 'version': $approvalCurrent, 'icon': 'check', 'onVersion': true}))
+  #end
+  #if ($services.pageApproval.isApprover($approvalPage))
+    #if ($approvalStatus == 'CANDIDATE')
+      #if (!$approvalArchived)
+        #set ($discard = $approvalActions.add({'action': 'approve', 'version': $approvalDisplayed, 'icon': 'check', 'onVersion': true}))
+      #end
+      #set ($discard = $approvalActions.add({'action': 'reject', 'version': $approvalDisplayed, 'icon': 'cross', 'onVersion': true}))
+    #end
+    #if ($approvalArchived)
+      #set ($discard = $approvalActions.add({'action': 'restore', 'version': '', 'icon': 'refresh', 'onVersion': false}))
+    #else
+      #set ($discard = $approvalActions.add({'action': 'archive', 'version': '', 'icon': 'folder', 'onVersion': false}))
+    #end
+  #end
+#end
+## The URL of an entry of $approvalActions, in $approvalActionURL: XWiki.PageApproval.Actions, whose GET only shows
+## the confirmation form; its POST acts, with a form token.
+#macro (approvalActionURL $approvalPage $approvalAction)
+  #set ($approvalQuery = {'action': $approvalAction.action, 'page': $services.model.serialize($approvalPage, 'default')})
+  #if ("$!approvalAction.version" != '')
+    #set ($discard = $approvalQuery.put('version', $approvalAction.version))
+  #end
+  #set ($approvalActionURL = $xwiki.getURL('XWiki.PageApproval.Actions', 'view', $escapetool.url($approvalQuery)))
+#end
+## The approvers as HTML links, or the notice that the page has none. Each group is named by
+## its title, else by its page name: a reader who may not view the group's page gets no document, hence no title.
+#macro (approvalApproversHTML $approvalPage)
+  #set ($approvalNoApprovers = $services.model.resolveDocument('XWiki.PageApproval.NoApprovers'))
+  #set ($approvalLinks = [])
+  #foreach ($approvalGroup in $services.pageApproval.getApproversGroups($approvalPage))
+    #if ($approvalGroup != $approvalNoApprovers)
+      #set ($approvalGroupName = "$!xwiki.getDocument($approvalGroup).plainTitle")
+      #if ($approvalGroupName.trim() == '')
+        #set ($approvalGroupName = $approvalGroup.name)
+      #end
+      #set ($discard = $approvalLinks.add("&lt;a href=""$escapetool.xml($xwiki.getURL($approvalGroup))""&gt;$escapetool.xml($approvalGroupName)&lt;/a&gt;"))
+    #end
+  #end
+  #if ($approvalLinks.isEmpty())
+    &lt;span class="approval-no-approvers"&gt;$escapetool.xml($services.localization.render('pageApproval.approvers.none'))&lt;/span&gt;##
+  #else
+    $stringtool.join($approvalLinks, ', ')##
+  #end
+#end
+## The parameters the liveTable source sends the dashboard's results page with every request
+## (LiveTableRequestHandler.getRequestParameters, 17.10), and the ones that page reads itself. A workflow class property
+## of the same name is shown and sorted but never filtered: its filter value would arrive mixed with the source's own,
+## and a filter on it would run on every request (limit = 15).
+#set ($approvalSourceParameters = ['outputSyntax', 'xpage', 'classname', 'transprefix', 'collist', 'offset', 'limit', 'reqNo', 'sort', 'dir', 'queryFilters'])
+## The table the dashboard's query joins for a workflow class property, in $approvalTable: '' for a property it can
+## neither filter nor sort on (lists of several values, types it does not map), 'DateProperty' for one it sorts on but
+## does not filter. The dashboard macro offers a filter exactly where its results page runs one, from this one mapping.
+#macro (approvalPropertyTable $approvalProperty)
+  #set ($approvalType = "$!approvalProperty.type")
+  #set ($approvalSingle = "$!approvalProperty.getProperty('multiSelect').value" != '1')
+  #set ($approvalStringTypes = ['StringClass', 'EmailClass'])
+  #set ($approvalListTypes = ['StaticListClass', 'DBListClass', 'DBTreeListClass', 'PageClass'])
+  #set ($approvalLargeStringTypes = ['TextAreaClass', 'UsersClass', 'GroupsClass'])
+  #set ($approvalNumberTables = {'integer': 'IntegerProperty', 'long': 'LongProperty', 'float': 'FloatProperty', 'double': 'DoubleProperty'})
+  ## A single-valued list with large storage is stored as a LargeStringProperty (ListClass.newProperty), as XWiki's own
+  ## #livetable_getTableName maps it.
+  #set ($approvalLarge = "$!approvalProperty.getProperty('largeStorage').value" == '1')
+  #set ($approvalSingleList = $approvalListTypes.contains($approvalType) &amp;&amp; $approvalSingle)
+  #set ($approvalTable = '')
+  #if ($approvalStringTypes.contains($approvalType) || ($approvalSingleList &amp;&amp; !$approvalLarge))
+    #set ($approvalTable = 'StringProperty')
+  #elseif ($approvalLargeStringTypes.contains($approvalType) || $approvalSingleList)
+    #set ($approvalTable = 'LargeStringProperty')
+  #elseif ($approvalType == 'BooleanClass')
+    #set ($approvalTable = 'IntegerProperty')
+  #elseif ($approvalType == 'NumberClass')
+    #set ($approvalNumberType = "$!approvalProperty.getProperty('numberType').value")
+    #set ($approvalTable = "$!approvalNumberTables.get($approvalNumberType)")
+  #elseif ($approvalType == 'DateClass')
+    #set ($approvalTable = 'DateProperty')
+  #end
+#end
+## The first workflow class as ApprovalConfiguration.getClassList reads it, in $approvalWorkflowClass: the first non-blank
+## item, trimmed, resolved against the configuration page with the current resolver, serialized local, the form an
+## object's className is stored in; '' when none is listed. The stored items are kept as typed, spaces around the |
+## separator included, so the raw first item can name no class, or never equal a stored className.
+#macro (approvalWorkflowClass)
+  #set ($approvalWorkflowClass = '')
+  #set ($approvalConfigurationPage = $services.model.resolveDocument('XWiki.PageApproval.ApprovalConfiguration'))
+  #set ($approvalItems = $NULL)
+  #set ($approvalItems = $xwiki.getDocument($approvalConfigurationPage).getObject('XWiki.PageApproval.ApprovalConfigurationClass').getProperty('workflowClasses').value)
+  #if ($approvalItems)
+    #foreach ($approvalItem in $approvalItems)
+      #if ($approvalWorkflowClass == '' &amp;&amp; "$!approvalItem.trim()" != '')
+        #set ($approvalWorkflowClass = $services.model.serialize($services.model.resolveDocument($approvalItem.trim(), 'current', $approvalConfigurationPage), 'local'))
+      #end
+    #end
+  #end
+#end
+{{/velocity}}</content>
+</xwikidoc>

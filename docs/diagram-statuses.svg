@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="650" height="340" viewBox="0 0 650 340">
+  <!-- How the status of a page's latest version changes, in the doc's §Version statuses: its only statement of the transitions, which its alt text repeats, so keep the two in step. The
+       colours are those of the status badges: the skin's success, warning and info states (Bootstrap 3 defaults), with darker borders so the shapes hold on white. -->
+  <style>
+    text { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 12px; fill: #333; }
+    .status { font-size: 14px; font-weight: bold; text-anchor: middle; }
+    .middle { text-anchor: middle; }
+    .flow { fill: none; stroke: #555; stroke-width: 1.5; marker-end: url(#arrow); }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#555"/>
+    </marker>
+  </defs>
+  <rect width="650" height="340" fill="#fff"/>
+
+  <!-- Ways in -->
+  <text x="20" y="26">New page created with an</text>
+  <text x="20" y="42">object of a workflow class</text>
+  <path class="flow" d="M70,52 V97"/>
+  <text class="middle" x="495" y="26">Existing page, initialized</text>
+  <text class="middle" x="495" y="42">by a wiki admin</text>
+  <path class="flow" d="M495,52 V97"/>
+
+  <!-- Statuses -->
+  <rect x="20" y="100" width="100" height="44" rx="22" fill="#fcf8e3" stroke="#e3c78a" stroke-width="1.5"/>
+  <text class="status" x="70" y="127" style="fill:#8a6d3b">Draft</text>
+  <rect x="215" y="100" width="150" height="44" rx="22" fill="#fcf8e3" stroke="#e3c78a" stroke-width="1.5"/>
+  <text class="status" x="290" y="127" style="fill:#8a6d3b">Awaiting approval</text>
+  <rect x="445" y="100" width="100" height="44" rx="22" fill="#dff0d8" stroke="#a9d18e" stroke-width="1.5"/>
+  <text class="status" x="495" y="127" style="fill:#3c763d">Approved</text>
+
+  <!-- Forward -->
+  <path class="flow" d="M122,122 H212"/>
+  <text class="middle" x="167" y="94">Submit for</text>
+  <text class="middle" x="167" y="110">approval</text>
+  <path class="flow" d="M367,122 H442"/>
+  <text class="middle" x="405" y="110">Approve</text>
+  <path class="flow" d="M546,112 C590,94 590,150 548,133"/>
+  <text x="590" y="112">Comment,</text>
+  <text x="590" y="127">tag or</text>
+  <text x="590" y="142">rating</text>
+
+  <!-- Back to draft -->
+  <path class="flow" d="M290,146 V190 H90 V148"/>
+  <text class="middle" x="190" y="182">Reject, or a new save</text>
+  <path class="flow" d="M495,146 V240 H50 V148"/>
+  <text class="middle" x="272" y="232">Any other save</text>
+
+  <!-- Archiving, a state of the page -->
+  <rect x="20" y="268" width="610" height="56" rx="6" fill="#d9edf7" stroke="#94cbe0" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <rect x="34" y="282" width="92" height="28" rx="14" fill="#fff" stroke="#94cbe0" stroke-width="1.5"/>
+  <text class="status" x="80" y="301" style="fill:#31708f; font-size:13px">Archived</text>
+  <text x="142" y="292" style="fill:#31708f">A state of the page, not of a version: archiving changes no status.</text>
+  <text x="142" y="308" style="fill:#31708f">Until the page is restored, no draft can be submitted or approved.</text>
+</svg>

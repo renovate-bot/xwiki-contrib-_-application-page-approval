@@ -1,0 +1,63 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<xwikidoc version="1.4" reference="XWiki.PageApproval.Demo.Policy.PolicySheet" locale="">
+  <web>XWiki.PageApproval.Demo.Policy</web>
+  <name>PolicySheet</name>
+  <language/>
+  <defaultLanguage/>
+  <translation>0</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>XWiki.PageApproval.WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title/>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>xwiki/2.1</syntaxId>
+  <hidden>true</hidden>
+  <content>{{velocity}}
+## This sheet has no title on purpose: XWiki would display a sheet's title as the title of every page
+## the sheet displays.
+## A policy: its scope above its content, both edited in the inline editor.
+## The page content, below the fields: in the inline editor, the content editor AppWithinMinutes.Content gives
+## an application entry; in view, the content displayed without any sheet, with its own author's rights.
+#macro (demoContent)
+#if ($xcontext.action == 'edit')
+  #set ($useWysiwygEditor = $xwiki.getUserPreference('editor') == 'Wysiwyg')
+  {{html clean="false"}}
+  #if ($useWysiwygEditor)
+    $!services.edit.syntaxContent.wysiwyg($tdoc.content, $tdoc.syntax, {
+      'id': 'demoContent',
+      'name': 'content',
+      'rows': 25,
+      'cols': 80,
+      'full': true,
+      'restricted': $tdoc.isRestricted()
+    })
+  #else
+    &lt;div id="xwikieditcontentinner"&gt;
+    #set ($toolBar = "#template('simpleedittoolbar.vm')")
+    $!toolBar.replace('{{', '&amp;#123;&amp;#123;')
+    &lt;textarea id="demoContent" cols="80" rows="25" name="content" data-syntax="$escapetool.xml($tdoc.syntax.toIdString())"&gt;$escapetool.xml($tdoc.content)&lt;/textarea&gt;
+    &lt;/div&gt;
+  #end
+  {{/html}}
+#else
+  {{html}}$services.display.content($tdoc, {
+    'displayerHint': 'default'
+  }).replace('{{/html}}', '&amp;amp;#123;&amp;amp;#123;/html&amp;amp;#125;&amp;amp;#125;'){{/html}}
+#end
+#end
+#set ($discard = $doc.use('XWiki.PageApproval.Demo.Policy.PolicyClass'))
+{{html wiki="true"}}
+(% class="xform" %)
+(((
+; &lt;label#if ($xcontext.action == 'edit') for="XWiki.PageApproval.Demo.Policy.PolicyClass_0_scope"#end&gt;$escapetool.xml($doc.displayPrettyName('scope', false, false))&lt;/label&gt;
+: $doc.display('scope')
+)))
+{{/html}}
+
+#demoContent()
+{{/velocity}}</content>
+</xwikidoc>

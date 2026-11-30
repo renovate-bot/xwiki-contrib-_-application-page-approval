@@ -1,0 +1,567 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<xwikidoc version="1.4" reference="XWiki.PageApproval.DashboardMacro" locale="">
+  <web>XWiki.PageApproval</web>
+  <name>DashboardMacro</name>
+  <language/>
+  <defaultLanguage/>
+  <translation>0</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title>Approval dashboard macro</title>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>xwiki/2.1</syntaxId>
+  <hidden>true</hidden>
+  <content/>
+  <object>
+    <name>XWiki.PageApproval.DashboardMacro</name>
+    <number>0</number>
+    <className>XWiki.WikiMacroClass</className>
+    <guid>ba9e7cb8-99dc-50c3-960a-13c517c6797c</guid>
+    <class>
+      <name>XWiki.WikiMacroClass</name>
+      <customClass/>
+      <customMapping/>
+      <defaultViewSheet/>
+      <defaultEditSheet/>
+      <defaultWeb/>
+      <nameField/>
+      <validationScript/>
+      <async_cached>
+        <defaultValue>0</defaultValue>
+        <disabled>0</disabled>
+        <displayFormType>select</displayFormType>
+        <displayType/>
+        <name>async_cached</name>
+        <number>13</number>
+        <prettyName>Cached</prettyName>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
+      </async_cached>
+      <async_context>
+        <cache>0</cache>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <freeText>forbidden</freeText>
+        <largeStorage>0</largeStorage>
+        <multiSelect>1</multiSelect>
+        <name>async_context</name>
+        <number>14</number>
+        <prettyName>Context elements</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator>, </separator>
+        <separators>|, </separators>
+        <size>5</size>
+        <unmodifiable>0</unmodifiable>
+        <values>action=Action|doc.reference=Document|icon.theme=Icon theme|locale=Language|rendering.defaultsyntax=Default syntax|rendering.restricted=Restricted|rendering.targetsyntax=Target syntax|request.base=Request base URL|request.cookies|request.parameters=Request parameters|request.url=Request URL|request.wiki=Request wiki|user=User|wiki=Wiki</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </async_context>
+      <async_enabled>
+        <defaultValue>0</defaultValue>
+        <disabled>0</disabled>
+        <displayFormType>select</displayFormType>
+        <displayType/>
+        <name>async_enabled</name>
+        <number>12</number>
+        <prettyName>Asynchronous rendering</prettyName>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
+      </async_enabled>
+      <code>
+        <disabled>0</disabled>
+        <editor>Text</editor>
+        <name>code</name>
+        <number>10</number>
+        <prettyName>Macro code</prettyName>
+        <rows>20</rows>
+        <size>40</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
+      </code>
+      <contentDescription>
+        <contenttype>PureText</contenttype>
+        <disabled>0</disabled>
+        <editor>PureText</editor>
+        <name>contentDescription</name>
+        <number>9</number>
+        <prettyName>Content description (Not applicable for "No content" type)</prettyName>
+        <rows>5</rows>
+        <size>40</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
+      </contentDescription>
+      <contentJavaType>
+        <cache>0</cache>
+        <defaultValue>Unknown</defaultValue>
+        <disabled>0</disabled>
+        <displayType>input</displayType>
+        <freeText>allowed</freeText>
+        <largeStorage>1</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>contentJavaType</name>
+        <number>8</number>
+        <picker>1</picker>
+        <prettyName>Macro content type</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator>|</separator>
+        <separators>|</separators>
+        <size>1</size>
+        <unmodifiable>0</unmodifiable>
+        <values>Unknown|Wiki</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </contentJavaType>
+      <contentType>
+        <cache>0</cache>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <freeText>forbidden</freeText>
+        <largeStorage>0</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>contentType</name>
+        <number>7</number>
+        <prettyName>Macro content availability</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator>|</separator>
+        <separators>|</separators>
+        <size>1</size>
+        <unmodifiable>0</unmodifiable>
+        <values>Optional|Mandatory|No content</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </contentType>
+      <defaultCategories>
+        <cache>0</cache>
+        <disabled>0</disabled>
+        <displayType>input</displayType>
+        <freeText>forbidden</freeText>
+        <largeStorage>0</largeStorage>
+        <multiSelect>1</multiSelect>
+        <name>defaultCategories</name>
+        <number>4</number>
+        <prettyName>Default categories</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <separators>|, </separators>
+        <size>1</size>
+        <unmodifiable>0</unmodifiable>
+        <values/>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </defaultCategories>
+      <description>
+        <contenttype>PureText</contenttype>
+        <disabled>0</disabled>
+        <editor>PureText</editor>
+        <name>description</name>
+        <number>3</number>
+        <prettyName>Macro description</prettyName>
+        <rows>5</rows>
+        <size>40</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
+      </description>
+      <id>
+        <disabled>0</disabled>
+        <name>id</name>
+        <number>1</number>
+        <prettyName>Macro id</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </id>
+      <name>
+        <disabled>0</disabled>
+        <name>name</name>
+        <number>2</number>
+        <prettyName>Macro name</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </name>
+      <priority>
+        <disabled>0</disabled>
+        <name>priority</name>
+        <number>11</number>
+        <numberType>integer</numberType>
+        <prettyName>Priority</prettyName>
+        <size>10</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.NumberClass</classType>
+      </priority>
+      <supportsInlineMode>
+        <disabled>0</disabled>
+        <displayFormType>select</displayFormType>
+        <displayType>yesno</displayType>
+        <name>supportsInlineMode</name>
+        <number>5</number>
+        <prettyName>Supports inline mode</prettyName>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
+      </supportsInlineMode>
+      <visibility>
+        <cache>0</cache>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <freeText>forbidden</freeText>
+        <largeStorage>0</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>visibility</name>
+        <number>6</number>
+        <prettyName>Macro visibility</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator>|</separator>
+        <separators>|</separators>
+        <size>1</size>
+        <unmodifiable>0</unmodifiable>
+        <values>Current User|Current Wiki|Global</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </visibility>
+    </class>
+    <property>
+      <async_cached>0</async_cached>
+    </property>
+    <property>
+      <async_enabled>0</async_enabled>
+    </property>
+    <property>
+      <code>{{include reference="XWiki.PageApproval.Macros"/}}
+
+{{velocity}}
+## The approval dashboard: a Live Data on the liveTable source, whose rows come from
+## XWiki.PageApproval.DashboardResults. It shows the title, the status, awaiting and archived, the approvers, who created
+## and who last updated the page, and its actions; the page's date and the first listed workflow class's fields are
+## offered in the column chooser. No cell is edited in place: the edit action shows on no cell.
+#approvalWorkflowClass()
+#set ($approvalClass = $approvalWorkflowClass)
+#set ($approvalProperties = ['doc.title', 'approvalStatus', 'awaiting', 'archived', 'approvers', 'doc.creator', 'doc.author', '_actions'])
+## Live Data's column chooser lists only the properties named in "properties" (getPropertyDescriptors in its logic.js,
+## checked on 17.10.11), so the page's date and the class's fields are named there too, hidden until chosen: a descriptor
+## alone is never offered. Hidden is not free: the liveTable source asks the results page for every named property, so
+## each row displays every field of the class, shown or not; that is the cost of offering them.
+#set ($discard = $approvalProperties.add('doc.date'))
+## A column gets a filter exactly when the results page runs one (#approvalPropertyTable): the page's date, the
+## class's dates and a class field named like a source parameter ($approvalSourceParameters) are sorted but not
+## filtered, and lists of several values or unmapped types are neither.
+#set ($approvalLimited = [{'id': 'doc.title', 'editable': false}, {'id': 'doc.creator', 'editable': false}, {'id': 'doc.author', 'editable': false}, {'id': 'doc.date', 'filterable': false, 'editable': false, 'visible': false}])
+#if ($approvalClass != '')
+  ## Enabled properties only: the liveTable source describes no other (LiveTableLiveDataPropertyStore), and a disabled
+  ## one is a field the admin retired.
+  #foreach ($approvalProperty in $xwiki.getDocument($approvalClass).getxWikiClass().enabledProperties)
+    ## A class field named like one of the dashboard's own columns is left out: Live Data keys columns by id. So is
+    ## one whose name is not an XML name, which the class editor never gives: the names are written unescaped into
+    ## the liveData macro's properties parameter below, where a quote or a closing }} would end it.
+    #if (!$approvalProperties.contains($approvalProperty.name) &amp;&amp; $approvalProperty.name.matches('[A-Za-z_][A-Za-z0-9_.-]*'))
+      #set ($discard = $approvalProperties.add($approvalProperty.name))
+      #approvalPropertyTable($approvalProperty)
+      #if ($approvalTable == '')
+        #set ($discard = $approvalLimited.add({'id': $approvalProperty.name, 'filterable': false, 'sortable': false, 'editable': false, 'visible': false}))
+      #elseif ($approvalTable == 'DateProperty' || $approvalSourceParameters.contains($approvalProperty.name))
+        #set ($discard = $approvalLimited.add({'id': $approvalProperty.name, 'filterable': false, 'editable': false, 'visible': false}))
+      #else
+        #set ($discard = $approvalLimited.add({'id': $approvalProperty.name, 'editable': false, 'visible': false}))
+      #end
+    #end
+  #end
+#end
+## The page's actions stay the last column, after any column chosen from the chooser.
+#set ($discard = $approvalProperties.remove('_actions'))
+#set ($discard = $approvalProperties.add('_actions'))
+#set ($approvalFilters = [])
+#if ("$!wikimacro.parameters.createdByMe" == 'true')
+  ## A guest has no user reference, and XWiki stores XWiki.XWikiGuest as the creator of a guest's page: a guest gets
+  ## their own pages or none, never every page.
+  #if ($xcontext.userReference)
+    #set ($approvalMe = $services.model.serialize($xcontext.userReference, 'default'))
+  #else
+    #set ($approvalMe = 'XWiki.XWikiGuest')
+  #end
+  #set ($discard = $approvalFilters.add("doc.creator=$escapetool.url($approvalMe)"))
+#end
+#if ("$!wikimacro.parameters.awaitingApproval" == 'true')
+  #set ($discard = $approvalFilters.add('awaiting=true'))
+#end
+#if ("$!wikimacro.parameters.archived" == 'true')
+  #set ($discard = $approvalFilters.add('archived=true'))
+#end
+## The awaiting and archived filters declare their values 'true' and 'false', the values the presets above set: the
+## liveTable source's Boolean type otherwise gives the boolean filter the values 1 and 0, a preset 'true' then matches
+## neither option, and the filter cell shows empty while the rows are filtered (seen on 17.10.13). The results page
+## reads true, 1 and on alike, so a value chosen in the cell filters either way.
+#set ($approvalSource = $escapetool.url({'resultPage': 'XWiki.PageApproval.DashboardResults', 'className': $approvalClass, 'translationPrefix': 'pageApproval.dashboard.'}))
+#set ($approvalMeta = {'meta': {'propertyDescriptors': [
+  {'id': 'approvalStatus', 'name': $services.localization.render('pageApproval.dashboard.approvalStatus'), 'sortable': false, 'filterable': false, 'editable': false, 'displayer': 'html'},
+  {'id': 'approvers', 'name': $services.localization.render('pageApproval.dashboard.approvers'), 'sortable': false, 'filterable': false, 'editable': false, 'displayer': 'html'},
+  {'id': 'awaiting', 'name': $services.localization.render('pageApproval.dashboard.awaiting'), 'type': 'Boolean', 'sortable': false, 'filterable': true, 'editable': false, 'filter': {'id': 'boolean', 'trueValue': 'true', 'falseValue': 'false'}, 'displayer': 'boolean'},
+  {'id': 'archived', 'name': $services.localization.render('pageApproval.dashboard.archived'), 'type': 'Boolean', 'sortable': false, 'filterable': true, 'editable': false, 'filter': {'id': 'boolean', 'trueValue': 'true', 'falseValue': 'false'}, 'displayer': 'boolean'},
+  {'id': '_actions', 'name': $services.localization.render('pageApproval.dashboard._actions'), 'sortable': false, 'filterable': false, 'editable': false, 'displayer': 'actions'}
+]}})
+#set ($discard = $approvalMeta.meta.propertyDescriptors.addAll($approvalLimited))
+## The descriptors carry translations and class property names, which may contain {{/liveData}}. $jsontool escapes
+## every { inside a JSON string as \u007b since XWiki 17.10.0 (XCOMMONS-3371), and JSON structure never puts two
+## opening braces side by side, so the serialized meta cannot end the macro's content.
+{{liveData source="liveTable" sourceParameters="$approvalSource" properties="$stringtool.join($approvalProperties, ',')" filters="$stringtool.join($approvalFilters, '&amp;')" limit="15"}}
+$jsontool.serialize($approvalMeta)
+{{/liveData}}
+{{/velocity}}</code>
+    </property>
+    <property>
+      <contentType>No content</contentType>
+    </property>
+    <property>
+      <defaultCategories>
+        <value>Content</value>
+      </defaultCategories>
+    </property>
+    <property>
+      <description>Lists the pages under approval you can view, with their status and approvers.</description>
+    </property>
+    <property>
+      <id>approvalDashboard</id>
+    </property>
+    <property>
+      <name>Approval dashboard</name>
+    </property>
+    <property>
+      <supportsInlineMode>0</supportsInlineMode>
+    </property>
+    <property>
+      <visibility>Current Wiki</visibility>
+    </property>
+  </object>
+  <object>
+    <name>XWiki.PageApproval.DashboardMacro</name>
+    <number>0</number>
+    <className>XWiki.WikiMacroParameterClass</className>
+    <guid>ffbb0bdc-dd9a-55fa-b884-4b2f1d2b344a</guid>
+    <class>
+      <name>XWiki.WikiMacroParameterClass</name>
+      <customClass/>
+      <customMapping/>
+      <defaultViewSheet/>
+      <defaultEditSheet/>
+      <defaultWeb/>
+      <nameField/>
+      <validationScript/>
+      <defaultValue>
+        <disabled>0</disabled>
+        <name>defaultValue</name>
+        <number>4</number>
+        <prettyName>Parameter default value</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </defaultValue>
+      <description>
+        <disabled>0</disabled>
+        <name>description</name>
+        <number>2</number>
+        <prettyName>Parameter description</prettyName>
+        <rows>5</rows>
+        <size>40</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
+      </description>
+      <mandatory>
+        <disabled>0</disabled>
+        <displayFormType>select</displayFormType>
+        <displayType>yesno</displayType>
+        <name>mandatory</name>
+        <number>3</number>
+        <prettyName>Parameter mandatory</prettyName>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
+      </mandatory>
+      <name>
+        <disabled>0</disabled>
+        <name>name</name>
+        <number>1</number>
+        <prettyName>Parameter name</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </name>
+      <type>
+        <disabled>0</disabled>
+        <name>type</name>
+        <number>5</number>
+        <prettyName>Parameter type</prettyName>
+        <size>60</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </type>
+    </class>
+    <property>
+      <defaultValue>false</defaultValue>
+    </property>
+    <property>
+      <description>Only the pages you created</description>
+    </property>
+    <property>
+      <mandatory>0</mandatory>
+    </property>
+    <property>
+      <name>createdByMe</name>
+    </property>
+    <property>
+      <type>java.lang.Boolean</type>
+    </property>
+  </object>
+  <object>
+    <name>XWiki.PageApproval.DashboardMacro</name>
+    <number>1</number>
+    <className>XWiki.WikiMacroParameterClass</className>
+    <guid>5283a1bb-6a1d-540a-8a8d-84405c98dc2f</guid>
+    <class>
+      <name>XWiki.WikiMacroParameterClass</name>
+      <customClass/>
+      <customMapping/>
+      <defaultViewSheet/>
+      <defaultEditSheet/>
+      <defaultWeb/>
+      <nameField/>
+      <validationScript/>
+      <defaultValue>
+        <disabled>0</disabled>
+        <name>defaultValue</name>
+        <number>4</number>
+        <prettyName>Parameter default value</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </defaultValue>
+      <description>
+        <disabled>0</disabled>
+        <name>description</name>
+        <number>2</number>
+        <prettyName>Parameter description</prettyName>
+        <rows>5</rows>
+        <size>40</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
+      </description>
+      <mandatory>
+        <disabled>0</disabled>
+        <displayFormType>select</displayFormType>
+        <displayType>yesno</displayType>
+        <name>mandatory</name>
+        <number>3</number>
+        <prettyName>Parameter mandatory</prettyName>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
+      </mandatory>
+      <name>
+        <disabled>0</disabled>
+        <name>name</name>
+        <number>1</number>
+        <prettyName>Parameter name</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </name>
+      <type>
+        <disabled>0</disabled>
+        <name>type</name>
+        <number>5</number>
+        <prettyName>Parameter type</prettyName>
+        <size>60</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </type>
+    </class>
+    <property>
+      <defaultValue>false</defaultValue>
+    </property>
+    <property>
+      <description>Only the pages with a version awaiting approval</description>
+    </property>
+    <property>
+      <mandatory>0</mandatory>
+    </property>
+    <property>
+      <name>awaitingApproval</name>
+    </property>
+    <property>
+      <type>java.lang.Boolean</type>
+    </property>
+  </object>
+  <object>
+    <name>XWiki.PageApproval.DashboardMacro</name>
+    <number>2</number>
+    <className>XWiki.WikiMacroParameterClass</className>
+    <guid>e74a94ea-6085-5b84-a7bb-9957fcc58e60</guid>
+    <class>
+      <name>XWiki.WikiMacroParameterClass</name>
+      <customClass/>
+      <customMapping/>
+      <defaultViewSheet/>
+      <defaultEditSheet/>
+      <defaultWeb/>
+      <nameField/>
+      <validationScript/>
+      <defaultValue>
+        <disabled>0</disabled>
+        <name>defaultValue</name>
+        <number>4</number>
+        <prettyName>Parameter default value</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </defaultValue>
+      <description>
+        <disabled>0</disabled>
+        <name>description</name>
+        <number>2</number>
+        <prettyName>Parameter description</prettyName>
+        <rows>5</rows>
+        <size>40</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
+      </description>
+      <mandatory>
+        <disabled>0</disabled>
+        <displayFormType>select</displayFormType>
+        <displayType>yesno</displayType>
+        <name>mandatory</name>
+        <number>3</number>
+        <prettyName>Parameter mandatory</prettyName>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
+      </mandatory>
+      <name>
+        <disabled>0</disabled>
+        <name>name</name>
+        <number>1</number>
+        <prettyName>Parameter name</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </name>
+      <type>
+        <disabled>0</disabled>
+        <name>type</name>
+        <number>5</number>
+        <prettyName>Parameter type</prettyName>
+        <size>60</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </type>
+    </class>
+    <property>
+      <defaultValue>false</defaultValue>
+    </property>
+    <property>
+      <description>Only archived pages, which are otherwise left out</description>
+    </property>
+    <property>
+      <mandatory>0</mandatory>
+    </property>
+    <property>
+      <name>archived</name>
+    </property>
+    <property>
+      <type>java.lang.Boolean</type>
+    </property>
+  </object>
+</xwikidoc>

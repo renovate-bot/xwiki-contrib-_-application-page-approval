@@ -1,0 +1,122 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<xwikidoc version="1.4" reference="APV-Demo.WebHome" locale="">
+  <web>APV-Demo</web>
+  <name>WebHome</name>
+  <language/>
+  <defaultLanguage>en</defaultLanguage>
+  <translation>0</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>Main.WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title>Page Approval Demo</title>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>xwiki/2.1</syntaxId>
+  <hidden>false</hidden>
+  <content>This demo is a small company knowledge base that shows the Page Approval extension: IT how-tos approved by the owners of their [[application&gt;&gt;doc:APV-Demo.Applications.WebHome]], [[procedures&gt;&gt;doc:APV-Demo.Procedures.WebHome]] approved by the admins of the space they live in, and [[policies&gt;&gt;doc:APV-Demo.Policies.WebHome]] approved by the wiki's default approvers group. What a user sees of a page, and whether they may approve it, depends on who is logged in and on the state of the page; the walkthrough below shows each case, one user at a time. Section numbers refer to the Page Approval specification.
+
+== Users and roles ==
+
+Setup creates these users, each with the password typed in its form, and adds them to the demo groups.
+
+|=User|=Member of|=Role
+|##XWiki.PageApprovalDemoContributor##|no demo group|writes how-tos, procedures and policies
+|##XWiki.PageApprovalDemoApproverA##|##PageApprovalDemoPayrollOwners##, ##PageApprovalDemoInfrastructureProcedureOwners##, ##PageApprovalDemoQualityTeam##|approves Payroll how-tos, Infrastructure procedures and policies
+|##XWiki.PageApprovalDemoApproverB##|##PageApprovalDemoCrmOwners##, ##PageApprovalDemoProcedureOwners##|approves CRM how-tos and the other procedures
+|##XWiki.PageApprovalDemoReader##|no demo group|reads and comments
+|##XWiki.PageApprovalDemoWikiAdmin##|no demo group; admin right on the wiki through a rule naming this user alone on ##XWiki.XWikiPreferences##, and no programming right|saves the configuration as an admin without programming right
+
+Approver B is an admin of ##APV-Demo.Procedures##, so of the Infrastructure space below it, and Approver A of ##APV-Demo.Procedures.Infrastructure##.
+
+== Setup ==
+
+{{velocity}}
+## Setup's Groovy runs with the rights of the last user who changed the content of its page, and not at all when that
+## user lacks programming right.
+#set ($setupReference = $services.model.resolveDocument('XWiki.PageApproval.Demo.Setup'))
+#set ($wikiReference = $setupReference.wikiReference)
+#set ($setupDocument = $xwiki.getDocument($setupReference))
+#set ($setupAuthorCanRun = $services.security.authorization.hasAccess('programming', $setupDocument.contentAuthorReference, $wikiReference))
+#if ($setupDocument &amp;&amp; !$setupDocument.isNew() &amp;&amp; !$setupAuthorCanRun)
+{{warning}}
+Setup and Remove cannot run: the last user who changed the content of [[XWiki.PageApproval.Demo.Setup&gt;&gt;doc:XWiki.PageApproval.Demo.Setup]] lacks programming right, and its script runs with that user's rights. An admin with programming right must save that page with a change to its content. Uninstalling the demo and installing it again also restores the page, but the uninstall then runs without Remove, and Extension Manager skips an install of a version it has already installed.
+{{/warning}}
+
+#end
+#if ($services.security.authorization.hasAccess('programming', $xcontext.userReference, $wikiReference))
+Setup creates the demo users, each with the password typed below, adds them to their groups, and writes the configuration. A user that already exists keeps its own password. When Setup saves the Page approval configuration, you become the author whose rights every approvers resolver on that page runs with, including resolvers Setup did not write; its report names those. Setup can be run again: it does only what is missing.
+
+{{html clean="false"}}
+&lt;form method="post" action="$escapetool.xml($xwiki.getURL($setupReference))" class="xform"&gt;
+  &lt;input type="hidden" name="form_token" value="$!escapetool.xml($services.csrf.token)"/&gt;
+  &lt;input type="hidden" name="action" value="setup"/&gt;
+  &lt;dl&gt;
+    &lt;dt&gt;&lt;label for="demoSetupPassword"&gt;Password of the demo users&lt;/label&gt;&lt;/dt&gt;
+    &lt;dd&gt;&lt;input type="password" id="demoSetupPassword" name="password" autocomplete="new-password" required="required"/&gt;&lt;/dd&gt;
+    &lt;dt&gt;&lt;label for="demoSetupPassword2"&gt;The same password, again&lt;/label&gt;&lt;/dt&gt;
+    &lt;dd&gt;&lt;input type="password" id="demoSetupPassword2" name="password2" autocomplete="new-password" required="required"/&gt;&lt;/dd&gt;
+  &lt;/dl&gt;
+  &lt;p&gt;&lt;input type="submit" class="button" value="Run Setup"/&gt;&lt;/p&gt;
+&lt;/form&gt;
+{{/html}}
+#else
+Setup is run from this section by a wiki admin with programming right.
+#end
+{{/velocity}}
+
+== Remove ==
+
+{{velocity}}
+#set ($setupReference = $services.model.resolveDocument('XWiki.PageApproval.Demo.Setup'))
+#set ($wikiReference = $setupReference.wikiReference)
+#if ($services.security.authorization.hasAccess('programming', $xcontext.userReference, $wikiReference))
+{{warning}}
+Run Remove before uninstalling the demo: an uninstall alone leaves the demo users, PageApprovalDemoWikiAdmin among them, and, where Setup set it, a default approvers group naming a deleted group, and it deletes the page Remove runs from.
+{{/warning}}
+
+Remove deletes every page carrying a how-to, procedure or policy object, wherever it is, but for the three templates, so the two policies go too. It also deletes every page below the applications, the procedures and the policies that the demo does not ship. A page outside those three is deleted alone, without the pages below it. It then takes the demo's resolvers, its three classes and its default approvers group out of the Page approval configuration, runs the initialization job once more when its last run recorded a demo class, removes the admin right of PageApprovalDemoWikiAdmin and deletes the five demo users. When Remove saves the Page approval configuration, you become the author whose rights every approvers resolver left on that page runs with. Setup restores the demo afterwards. Remove can be run again: it does only what is left.
+
+{{html clean="false"}}
+&lt;form method="post" action="$escapetool.xml($xwiki.getURL($setupReference))" class="xform"&gt;
+  &lt;input type="hidden" name="form_token" value="$!escapetool.xml($services.csrf.token)"/&gt;
+  &lt;input type="hidden" name="action" value="remove"/&gt;
+  &lt;p&gt;&lt;input type="submit" class="button" value="Run Remove"/&gt;&lt;/p&gt;
+&lt;/form&gt;
+{{/html}}
+#else
+Remove is run from this section by a wiki admin with programming right.
+#end
+{{/velocity}}
+
+== Walkthrough ==
+
+**Admin** in these steps is the wiki admin with programming right who installed the demo and ran Setup, never ##PageApprovalDemoWikiAdmin##: steps 16 and 17 save the configuration page, whose last author every resolver runs as.
+
+To start again, run Remove, then walk from step 1, whose Setup restores the state step 2 starts from.
+
+1. **Admin.** Run Setup. The report shows the five users, the configuration, and each scenario page at its intended state.
+1. **Admin.** Open the dashboard on the home page. The scenario pages are listed with their status and approvers group; ##ClosePayrollPeriod## only with the "archived" filter; the two policies not at all, since they are not under approval. Add the Application and Category columns from the column chooser; they are offered only when ##HowToClass## is the first listed workflow class.
+1. **Reader.** Open ##ResetAPayrollPassword##: refused. Open ##ExportCrmContacts##: the approved version is shown, with a notice that a newer version exists; the history shows the draft, which the Reader can open, since the default view is not an access control.
+1. **Contributor.** Create "Rotate the CRM API key" from the CRM application's page and save it. The banner says it is a draft, not approved, with ##PageApprovalDemoCrmOwners## as its approvers group. The Reader is refused it.
+1. **Contributor.** Submit it for approval.
+1. **Approver A.** Open it: refused, since it is restricted to its creator and the CRM owners.
+1. **Approver B.** Open the dashboard with "awaiting approval": the new how-to and ##OnboardANewHire## are listed, and ##RunMonthEndPayroll## is not, since Approver B cannot view it. Open the new how-to and approve it.
+1. **Reader.** Open it: readable now, approved, since the first approval lifted the restriction. Add a comment: the page stays approved.
+1. **Contributor.** Edit its content and save. The page shows the approved version, with a notice that a newer draft exists. Submit the draft.
+1. **Approver B.** Reject it with a comment. Its ##Approvals## sheet lists enter, submit, approve, submit and reject.
+1. **Approver B.** Archive it. The Reader no longer finds it in search but opens it by link under the "Archived" banner; the dashboard lists it only with the "archived" filter. Restore it.
+1. **Admin.** In the object editor of ##ResetAPayrollPassword.Approvals##, change the group of its edit rule to ##PageApprovalDemoCrmOwners##. The how-to gets no new version, the child's history records the change, Approver B can now view the how-to, and Approver A no longer can. An approver may change the rule too, but the read restriction then keeps naming the former approvers until an admin saves the child or the page is first approved.
+1. **Contributor.** Create a procedure under Infrastructure: its approvers group is ##PageApprovalDemoInfrastructureProcedureOwners##. Create one under Procedures: its group is ##PageApprovalDemoProcedureOwners##. The Groovy resolver took the nearest admin group.
+1. **Admin.** Open ##PostIntranetNews## and ##MigrateTheCrmDatabase##: each banner says the page has no approvers group. Submit ##PostIntranetNews## and approve it: only admins can approve a page with no approvers group, the Admin among them.
+1. **Admin.** Set the CRM application's owner group to ##PageApprovalDemoPayrollOwners##. "Rotate the CRM API key" keeps ##PageApprovalDemoCrmOwners##, since its group was computed at entry. **Contributor:** create another CRM how-to; its approvers group is ##PageApprovalDemoPayrollOwners##. **Admin:** set the CRM owner group back.
+1. **Wiki admin** (##PageApprovalDemoWikiAdmin##). Save the Page approval administration section without changing anything. **Contributor:** create a procedure: it has no approvers group, since the Groovy resolver now runs with the rights of an author without programming right; create a how-to: it gets its group, since the Velocity resolver needs script right only. **Admin:** save the section again; the next procedure gets its group.
+1. **Admin.** Add ##XWiki.PageApproval.Demo.Policy.PolicyClass## to the workflow classes and run the initialization job from wiki administration. Its report enters the two policies and lists the how-to, procedure and policy templates as terminal pages it did not enter. Each policy is approved at its current version with the Admin as approver and the job's comment, has no read restriction, and has a hidden ##Approvals## child whose edit rule names the wiki's default approvers group; the Contributor cannot delete that child. A second run enters nothing.
+1. **Admin.** Run Remove, then uninstall the demo from Extension Manager, ticking every page in its question about the pages to delete.
+
+== Dashboard ==
+
+{{approvalDashboard/}}</content>
+</xwikidoc>

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+ * See the NOTICE file distributed with this work for additional
+ * information regarding copyright ownership.
+ *
+ * This is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU Lesser General Public License as
+ * published by the Free Software Foundation; either version 2.1 of
+ * the License, or (at your option) any later version.
+ *
+ * This software is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * Lesser General Public License for more details.
+ *
+ * You should have received a copy of the GNU Lesser General Public
+ * License along with this software; if not, write to the Free
+ * Software Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA
+ * 02110-1301 USA, or see the FSF site: http://www.fsf.org.
+-->
+
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>org.xwiki.contrib</groupId>
+    <artifactId>page-approval-parent</artifactId>
+    <version>1.0-SNAPSHOT</version>
+  </parent>
+  <artifactId>page-approval-demo</artifactId>
+  <packaging>xar</packaging>
+  <name>Page Approval - Demo</name>
+  <description>A small company knowledge base that shows Page Approval, meant for test and demo wikis only. Its Setup action, run from the demo's home page, creates demo users, an admin among them, and changes the approval configuration. Run Remove before uninstalling: an uninstall alone leaves the demo users, PageApprovalDemoWikiAdmin among them, and, where Setup set it, a default approvers group naming a deleted group, and it deletes the page Remove runs from.</description>
+  <properties>
+    <xwiki.extension.name>Page Approval Demo</xwiki.extension.name>
+  </properties>
+  <dependencies>
+    <dependency>
+      <groupId>org.xwiki.contrib</groupId>
+      <artifactId>page-approval-ui</artifactId>
+      <version>${project.version}</version>
+      <type>xar</type>
+      <scope>runtime</scope>
+    </dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.xwiki.commons</groupId>
+        <artifactId>xwiki-commons-tool-xar-plugin</artifactId>
+        <configuration>
+          <formatLicense>false</formatLicense>
+          <defaultLanguage>en</defaultLanguage>
+          <!-- The content pages: the home page and the space, application and policy pages below it. Their
+               WebPreferences pages are technical, so hidden and with no default language. -->
+          <contentPages>
+            <contentPage>.*/APV-Demo/WebHome\.xml</contentPage>
+            <contentPage>.*/APV-Demo/.*/WebHome\.xml</contentPage>
+          </contentPages>
+          <!-- One entry per content page, as the plugin keys entries by exact reference. Type demo: an upgrade skips
+               the page once the wiki changed it, and the pages under XWiki.PageApproval.Demo keep the default type,
+               merged on upgrade. -->
+          <entries>
+            <entry><document>APV-Demo.WebHome</document><type>demo</type></entry>
+            <entry><document>APV-Demo.Applications.WebHome</document><type>demo</type></entry>
+            <entry><document>APV-Demo.Applications.Payroll.WebHome</document><type>demo</type></entry>
+            <entry><document>APV-Demo.Applications.CRM.WebHome</document><type>demo</type></entry>
+            <entry><document>APV-Demo.Applications.Intranet.WebHome</document><type>demo</type></entry>
+            <entry><document>APV-Demo.Procedures.WebHome</document><type>demo</type></entry>
+            <entry><document>APV-Demo.Procedures.Infrastructure.WebHome</document><type>demo</type></entry>
+            <entry><document>APV-Demo.Policies.WebHome</document><type>demo</type></entry>
+            <entry><document>APV-Demo.Policies.AcceptableUse.WebHome</document><type>demo</type></entry>
+            <entry><document>APV-Demo.Policies.PasswordRules.WebHome</document><type>demo</type></entry>
+          </entries>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

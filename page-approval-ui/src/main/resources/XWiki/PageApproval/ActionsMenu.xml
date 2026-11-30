@@ -1,0 +1,192 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<xwikidoc version="1.4" reference="XWiki.PageApproval.ActionsMenu" locale="">
+  <web>XWiki.PageApproval</web>
+  <name>ActionsMenu</name>
+  <language/>
+  <defaultLanguage/>
+  <translation>0</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title>Approval actions menu</title>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>xwiki/2.1</syntaxId>
+  <hidden>true</hidden>
+  <content/>
+  <object>
+    <name>XWiki.PageApproval.ActionsMenu</name>
+    <number>0</number>
+    <className>XWiki.UIExtensionClass</className>
+    <guid>1e17fa13-64a9-59e3-8461-9e4d363f5819</guid>
+    <class>
+      <name>XWiki.UIExtensionClass</name>
+      <customClass/>
+      <customMapping/>
+      <defaultViewSheet/>
+      <defaultEditSheet/>
+      <defaultWeb/>
+      <nameField/>
+      <validationScript/>
+      <async_cached>
+        <defaultValue>0</defaultValue>
+        <disabled>0</disabled>
+        <displayFormType>select</displayFormType>
+        <displayType/>
+        <name>async_cached</name>
+        <number>3</number>
+        <prettyName>Cached</prettyName>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
+      </async_cached>
+      <async_context>
+        <cache>0</cache>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <freeText>forbidden</freeText>
+        <largeStorage>0</largeStorage>
+        <multiSelect>1</multiSelect>
+        <name>async_context</name>
+        <number>4</number>
+        <prettyName>Context elements</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator>, </separator>
+        <separators>|, </separators>
+        <size>5</size>
+        <unmodifiable>0</unmodifiable>
+        <values>action=Action|doc.reference=Document|doc.revision|icon.theme=Icon theme|locale=Language|rendering.defaultsyntax=Default syntax|rendering.restricted=Restricted|rendering.targetsyntax=Target syntax|request.base=Request base URL|request.cookies|request.headers|request.parameters=Request parameters|request.remoteAddr|request.session|request.url=Request URL|request.wiki=Request wiki|sheet|user=User|wiki=Wiki</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </async_context>
+      <async_enabled>
+        <defaultValue>0</defaultValue>
+        <disabled>0</disabled>
+        <displayFormType>select</displayFormType>
+        <displayType/>
+        <name>async_enabled</name>
+        <number>2</number>
+        <prettyName>Asynchronous rendering</prettyName>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
+      </async_enabled>
+      <content>
+        <disabled>0</disabled>
+        <editor>Text</editor>
+        <name>content</name>
+        <number>1</number>
+        <prettyName>Executed Content</prettyName>
+        <restricted>0</restricted>
+        <rows>25</rows>
+        <size>120</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
+      </content>
+      <extensionPointId>
+        <disabled>0</disabled>
+        <name>extensionPointId</name>
+        <number>5</number>
+        <prettyName>Extension Point ID</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </extensionPointId>
+      <name>
+        <disabled>0</disabled>
+        <name>name</name>
+        <number>6</number>
+        <prettyName>Extension ID</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </name>
+      <parameters>
+        <contenttype>PureText</contenttype>
+        <disabled>0</disabled>
+        <editor>PureText</editor>
+        <name>parameters</name>
+        <number>7</number>
+        <prettyName>Extension Parameters</prettyName>
+        <restricted>0</restricted>
+        <rows>10</rows>
+        <size>40</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
+      </parameters>
+      <scope>
+        <cache>0</cache>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <freeText>forbidden</freeText>
+        <largeStorage>0</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>scope</name>
+        <number>8</number>
+        <prettyName>Extension Scope</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <separators>|, </separators>
+        <size>1</size>
+        <unmodifiable>0</unmodifiable>
+        <values>wiki=Current Wiki|user=Current User|global=Global</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </scope>
+    </class>
+    <property>
+      <content>{{include reference="XWiki.PageApproval.Macros"/}}
+
+{{velocity}}{{html clean="false"}}
+## The approval actions of the "more actions" menu, in a group of their own. Each opens
+## XWiki.PageApproval.Actions, whose form posts the action with a form token.
+## XWiki 17.10 has no extension point for a whole group: the menu is a dl, each group a dt header followed by a
+## dd holding a ul, and an extension point's entries are rendered inside one group's ul. So this extension sits on
+## the point of the "Manage" group (org.xwiki.plaftorm.adminactions) and, when it has an entry, closes that group's
+## ul and dd, opens its own header and list, and leaves the template's closing tags to close them. That holds only
+## while it renders last on the point, hence its order far above the platform's (40000 at most): an entry ordered
+## after it would land in the approval group. The "Manage" group is chosen over the "Actions" one
+## (org.xwiki.plaftorm.moreoptions) because extensions seldom add to it, and it puts approval right after it.
+#if ($xcontext.action == 'view' &amp;&amp; $services.pageApproval.isUnderApproval($doc.documentReference))
+  #template('menus_macros.vm')
+  #approvalRead($doc.documentReference)
+  #approvalActionList($doc.documentReference)
+  #define ($approvalMenuItems)
+    #foreach ($approvalAction in $approvalActions)
+      #approvalActionURL($doc.documentReference $approvalAction)
+      #submenuitem($approvalActionURL, $services.localization.render("pageApproval.action.$approvalAction.action"), "tmApproval$approvalAction.action", '', $approvalAction.icon)
+    #end
+    #if ("$!approvalLatest" != '' &amp;&amp; $approvalDisplayed != $approvalDefault)
+      #submenuitem($xwiki.getURL($doc.documentReference), $services.localization.render('pageApproval.action.viewApproved'), 'tmApprovalViewApproved', '', 'eye')
+    #end
+    ## The rule naming the approvers group is an edit rule on the Approvals child: admins edit
+    ## it in the rights editor, approvers, who may edit the child but not its rights, in the object editor.
+    #if ($services.security.authorization.hasAccess('admin', $approvalChild))
+      #submenuitem($xwiki.getURL($approvalChild, 'edit', 'editor=rights'), $services.localization.render('pageApproval.action.editRule'), 'tmApprovalEditRule', '', 'lock')
+    #elseif ($services.pageApproval.isApprover($doc.documentReference))
+      #submenuitem($xwiki.getURL($approvalChild, 'edit', 'editor=object&amp;classname=XWiki.XWikiRights'), $services.localization.render('pageApproval.action.editRule'), 'tmApprovalEditRule', '', 'lock')
+    #end
+  #end
+  ## No entry, no group: a header over an empty list would be left in the menu.
+  #if ($stringtool.isNotBlank("$approvalMenuItems"))
+    &lt;/ul&gt;&lt;/dd&gt;
+    &lt;dt class="dropdown-header"&gt;$escapetool.xml($services.localization.render('pageApproval.action.group'))&lt;/dt&gt;
+    &lt;dd&gt;&lt;ul&gt;
+      $approvalMenuItems
+  #end
+#end
+{{/html}}{{/velocity}}</content>
+    </property>
+    <property>
+      <extensionPointId>org.xwiki.plaftorm.adminactions</extensionPointId>
+    </property>
+    <property>
+      <name>org.xwiki.contrib.pageapproval.actionsMenu</name>
+    </property>
+    <property>
+      <parameters>order=1000000</parameters>
+    </property>
+    <property>
+      <scope>wiki</scope>
+    </property>
+  </object>
+</xwikidoc>

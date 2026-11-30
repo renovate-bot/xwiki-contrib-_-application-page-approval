@@ -1,0 +1,164 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<xwikidoc version="1.4" reference="XWiki.PageApproval.Translations" locale="fr">
+  <web>XWiki.PageApproval</web>
+  <name>Translations</name>
+  <language>fr</language>
+  <defaultLanguage>en</defaultLanguage>
+  <translation>1</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title>Translations</title>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>plain/1.0</syntaxId>
+  <hidden>true</hidden>
+  <content>admin.approval=Approbation de pages
+admin.approval.description=Configuration du workflow d'approbation des pages
+XWiki.PageApproval.ApprovalConfigurationClass_defaultApproversGroup=Groupe d'approbateurs par défaut
+XWiki.PageApproval.ApprovalConfigurationClass_defaultApproversGroup.hint=Groupe qui approuve une page entrant dans le workflow quand aucun calcul personnalisé ne s'applique
+XWiki.PageApproval.ApprovalConfigurationClass_workflowClasses=Classes du workflow
+XWiki.PageApproval.ApprovalConfigurationClass_workflowClasses.hint=Une page créée avec un objet de l'une de ces classes entre dans le workflow d'approbation
+XWiki.PageApproval.ApprovalConfigurationClass_whitelistedClasses=Classes en liste blanche
+XWiki.PageApproval.ApprovalConfigurationClass_whitelistedClasses.hint=Les modifications des objets de ces classes gardent une page approuvée. La liste commence par les commentaires, les étiquettes et les notes ; retirez une classe pour que ses modifications créent un brouillon.
+XWiki.PageApproval.ApprovalConfigurationClass_resolverTimeout=Délai maximal d'un calcul d'approbateurs (secondes)
+XWiki.PageApproval.ApprovalEventClass_action=Action
+XWiki.PageApproval.ApprovalEventClass_action_enter=Entrée dans le workflow
+XWiki.PageApproval.ApprovalEventClass_action_submit=Soumission
+XWiki.PageApproval.ApprovalEventClass_action_approve=Approbation
+XWiki.PageApproval.ApprovalEventClass_action_reject=Rejet
+XWiki.PageApproval.ApprovalEventClass_action_archive=Archivage
+XWiki.PageApproval.ApprovalEventClass_action_restore=Restauration
+XWiki.PageApproval.ApprovalEventClass_versionNumber=Version
+XWiki.PageApproval.ApprovalEventClass_versionDate=Date de la version
+XWiki.PageApproval.ApprovalEventClass_toVersion=Couvre jusqu'à la version
+XWiki.PageApproval.ApprovalEventClass_user=Utilisateur
+XWiki.PageApproval.ApprovalEventClass_date=Date
+XWiki.PageApproval.ApprovalEventClass_comment=Commentaire
+XWiki.PageApproval.ApprovalSummaryClass_approved=Approuvée
+XWiki.PageApproval.ApprovalSummaryClass_candidateVersion=Version en attente d'approbation
+XWiki.PageApproval.ApprovalSummaryClass_archived=Archivée
+XWiki.PageApproval.ApprovalSummaryClass_restrictionObject=Objet de restriction de lecture
+XWiki.PageApproval.ApprovalSummaryClass_restrictionGroups=Groupes de la restriction de lecture
+XWiki.PageApproval.ApprovalSummaryClass_restrictionUsers=Utilisateurs de la restriction de lecture
+XWiki.PageApproval.ApproversResolverClass_appliesToClass=S'applique à la classe
+XWiki.PageApproval.ApproversResolverClass_language=Langage
+XWiki.PageApproval.ApproversResolverClass_script=Script
+XWiki.PageApproval.ApproversResolverClass_description=Description
+XWiki.PageApproval.InitializationJobClass_initializedClasses=Classes traitées par la dernière initialisation
+XWiki.PageApproval.InitializationJobClass_retryPages=Pages à reprendre par la prochaine initialisation
+pageApproval.approvers=Approbateurs :
+pageApproval.approvers.none=Cette page n'a pas de groupe d'approbateurs : seuls les administrateurs peuvent l'approuver.
+pageApproval.history=Historique d'approbation
+pageApproval.status.APPROVED=approuvée
+pageApproval.status.CANDIDATE=soumise à approbation
+pageApproval.status.DRAFT=brouillon
+pageApproval.indicator.displayed=Version {0} : {1}.
+pageApproval.indicator.opensOn=La page s''ouvre sur la version approuvée {0}.
+pageApproval.indicator.noneApproved=Aucune version de cette page n'est encore approuvée : seuls ses approbateurs et son créateur peuvent la lire.
+pageApproval.indicator.newer=Une version plus récente existe : {0} ({1}).
+pageApproval.indicator.archived=Page archivée le {0}
+pageApproval.badge.APPROVED=Approuvée
+pageApproval.badge.DRAFT=Brouillon
+pageApproval.badge.CANDIDATE=En attente d'approbation
+pageApproval.badge.ARCHIVED=Archivée
+pageApproval.badge.version=v{0}
+pageApproval.badge.history=Voir l'historique d'approbation.
+pageApproval.badge.archivedOn=le {0}
+pageApproval.badge.readersSee=Les lecteurs voient :
+pageApproval.badge.newer=Plus récente :
+pageApproval.badge.versionStatus=v{0} ({1})
+pageApproval.action.group=Approbation
+pageApproval.action.submit=Soumettre pour approbation
+pageApproval.action.approve=Approuver la version
+pageApproval.action.reject=Rejeter la version
+pageApproval.action.archive=Archiver
+pageApproval.action.restore=Restaurer
+pageApproval.action.viewApproved=Voir la version approuvée
+pageApproval.action.editRule=Modifier la règle d'approbation
+pageApproval.actions.badRequest=Requête invalide : l'action ou la page manque.
+pageApproval.actions.invalidToken=Le jeton du formulaire n'est pas valide ; rechargez la page et recommencez.
+pageApproval.actions.back=Retour à la page
+pageApproval.actions.page=Page
+pageApproval.actions.version=version {0}
+pageApproval.actions.comment=Commentaire (facultatif)
+pageApproval.actions.confirm=Confirmer
+pageApproval.actions.cancel=Annuler
+pageApproval.error.NOT_UNDER_APPROVAL=Cette page n'est pas soumise au workflow d'approbation.
+pageApproval.error.NOT_ALLOWED=Vous n'avez pas le droit d'effectuer cette action.
+pageApproval.error.NOT_CURRENT_VERSION=Seule la version courante peut être soumise.
+pageApproval.error.NOT_A_DRAFT=Cette version n'est pas un brouillon.
+pageApproval.error.NOT_AWAITING_APPROVAL=Cette version n'est pas en attente d'approbation.
+pageApproval.error.ARCHIVED=La page est archivée : restaurez-la d'abord.
+pageApproval.error.NOT_ARCHIVED=La page n'est pas archivée.
+pageApproval.error.WRITE_FAILED=L'enregistrement a échoué ; réessayez plus tard.
+pageApproval.sheet.page=Historique d'approbation de la page
+pageApproval.sheet.notUnderApproval=La page n'est pas soumise au workflow d'approbation ; les évènements ci-dessous ne la concernent pas.
+pageApproval.sheet.versions=Versions
+pageApproval.sheet.events=Évènements
+pageApproval.sheet.version=Version
+pageApproval.sheet.date=Date
+pageApproval.sheet.status=Statut
+pageApproval.sheet.action=Action
+pageApproval.sheet.toVersion=Couvre jusqu'à
+pageApproval.sheet.user=Utilisateur
+pageApproval.sheet.comment=Commentaire
+pageApproval.sheet.decision.APPROVED=approuvée par {0} le {1}
+pageApproval.sheet.decision.CANDIDATE=soumise à approbation par {0} le {1}
+pageApproval.sheet.decision.DRAFT=brouillon, rejetée par {0} le {1}
+pageApproval.sheet.decision.covered=approuvée, couverte par l''approbation de la version {0} par {1} le {2}
+pageApproval.sheet.decision.superseded=brouillon, remplacée par la version {0}
+pageApproval.event.enter=Entrée dans le workflow
+pageApproval.event.submit=Soumission
+pageApproval.event.approve=Approbation
+pageApproval.event.reject=Rejet
+pageApproval.event.archive=Archivage
+pageApproval.event.restore=Restauration
+pageApproval.information.title=Approbation
+pageApproval.dashboard.approvalStatus=Statut
+pageApproval.dashboard.approvers=Approbateurs
+pageApproval.dashboard.awaiting=En attente
+pageApproval.dashboard.archived=Archivée
+pageApproval.dashboard.status.approved=Approuvée
+pageApproval.dashboard.status.neverApproved=Jamais approuvée
+pageApproval.dashboard.status.awaiting=version {0} en attente d''approbation
+pageApproval.dashboard.doc.title=Titre
+pageApproval.dashboard.doc.creator=Créée par
+pageApproval.dashboard.doc.date=Modifiée le
+pageApproval.dashboard.emptyvalue=
+pageApproval.admin.resolvers=Calcul des approbateurs
+pageApproval.admin.resolvers.hint=Chaque calcul s''applique aux pages portant un objet de sa classe. Il s''exécute avec les droits du dernier auteur de la page de configuration ({0}), qui doit être administrateur du wiki, et avoir le droit de programmation pour Groovy.
+pageApproval.admin.resolvers.none=Aucun calcul personnalisé : chaque page reçoit le groupe d'approbateurs par défaut.
+pageApproval.admin.resolvers.edit=Modifier les calculs d'approbateurs
+pageApproval.admin.job=Initialisation des pages existantes
+pageApproval.admin.job.hint=Fait entrer dans le workflow, approuvées telles quelles, les pages existantes portant un objet d'une classe du workflow ajoutée depuis la dernière initialisation. Le groupe d'approbateurs de chaque page est calculé une seule fois : définissez le groupe par défaut et les calculs avant de lancer ; sans groupe, une page n'a pour approbateurs que les administrateurs.
+pageApproval.admin.job.last=Dernière initialisation : {0}. Entrées : {1}, ignorées : {2}, signalées : {3}.
+pageApproval.admin.job.report=Voir le rapport
+pageApproval.admin.job.never=Aucun rapport d'initialisation n'est disponible : l'initialisation n'a pas été lancée depuis l'installation ou la mise à jour de l'extension.
+pageApproval.admin.job.start=Lancer l'initialisation
+pageApproval.admin.job.entered=Pages entrées, approuvées telles quelles
+pageApproval.admin.job.skipped=Pages déjà soumises au workflow
+pageApproval.admin.job.reported=Pages signalées sans y entrer (pages terminales, entrées échouées, classes déjà traitées)
+pageApproval.admin.job.none=Aucune.
+pageApproval.home.title=Approbation de pages
+rendering.macro.approvalDashboard.name=Tableau de bord d'approbation
+rendering.macro.approvalDashboard.description=Liste les pages soumises au workflow d'approbation que vous pouvez voir, avec leur statut et leurs approbateurs.
+rendering.macro.approvalDashboard.parameter.createdByMe.name=Créées par moi
+rendering.macro.approvalDashboard.parameter.createdByMe.description=N'afficher que les pages que vous avez créées
+rendering.macro.approvalDashboard.parameter.awaitingApproval.name=En attente d'approbation
+rendering.macro.approvalDashboard.parameter.awaitingApproval.description=N'afficher que les pages dont une version attend une approbation
+rendering.macro.approvalDashboard.parameter.archived.name=Archivées
+rendering.macro.approvalDashboard.parameter.archived.description=N'afficher que les pages archivées, laissées de côté sinon
+pageApproval.sheet.cannotView=Vous ne pouvez pas voir cette page.
+pageApproval.admin.job.state.NONE=pas encore lancée
+pageApproval.admin.job.state.WAITING=en attente
+pageApproval.admin.job.state.RUNNING=en cours
+pageApproval.admin.job.state.FINISHED=terminée
+pageApproval.actions.title=Action d'approbation
+pageApproval.initialization.title=Initialisation de l'approbation
+pageApproval.dashboard._actions=Actions
+pageApproval.dashboard.doc.author=Modifiée par</content>
+</xwikidoc>

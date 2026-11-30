@@ -1,0 +1,400 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<xwikidoc version="1.4" reference="XWiki.PageApproval.StatusIndicator" locale="">
+  <web>XWiki.PageApproval</web>
+  <name>StatusIndicator</name>
+  <language/>
+  <defaultLanguage/>
+  <translation>0</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title>Approval status indicator</title>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>xwiki/2.1</syntaxId>
+  <hidden>true</hidden>
+  <content/>
+  <object>
+    <name>XWiki.PageApproval.StatusIndicator</name>
+    <number>0</number>
+    <className>XWiki.UIExtensionClass</className>
+    <guid>879027c7-0952-503c-90b7-90fc1089d19a</guid>
+    <class>
+      <name>XWiki.UIExtensionClass</name>
+      <customClass/>
+      <customMapping/>
+      <defaultViewSheet/>
+      <defaultEditSheet/>
+      <defaultWeb/>
+      <nameField/>
+      <validationScript/>
+      <async_cached>
+        <defaultValue>0</defaultValue>
+        <disabled>0</disabled>
+        <displayFormType>select</displayFormType>
+        <displayType/>
+        <name>async_cached</name>
+        <number>3</number>
+        <prettyName>Cached</prettyName>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
+      </async_cached>
+      <async_context>
+        <cache>0</cache>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <freeText>forbidden</freeText>
+        <largeStorage>0</largeStorage>
+        <multiSelect>1</multiSelect>
+        <name>async_context</name>
+        <number>4</number>
+        <prettyName>Context elements</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator>, </separator>
+        <separators>|, </separators>
+        <size>5</size>
+        <unmodifiable>0</unmodifiable>
+        <values>action=Action|doc.reference=Document|doc.revision|icon.theme=Icon theme|locale=Language|rendering.defaultsyntax=Default syntax|rendering.restricted=Restricted|rendering.targetsyntax=Target syntax|request.base=Request base URL|request.cookies|request.headers|request.parameters=Request parameters|request.remoteAddr|request.session|request.url=Request URL|request.wiki=Request wiki|sheet|user=User|wiki=Wiki</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </async_context>
+      <async_enabled>
+        <defaultValue>0</defaultValue>
+        <disabled>0</disabled>
+        <displayFormType>select</displayFormType>
+        <displayType/>
+        <name>async_enabled</name>
+        <number>2</number>
+        <prettyName>Asynchronous rendering</prettyName>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
+      </async_enabled>
+      <content>
+        <disabled>0</disabled>
+        <editor>Text</editor>
+        <name>content</name>
+        <number>1</number>
+        <prettyName>Executed Content</prettyName>
+        <restricted>0</restricted>
+        <rows>25</rows>
+        <size>120</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
+      </content>
+      <extensionPointId>
+        <disabled>0</disabled>
+        <name>extensionPointId</name>
+        <number>5</number>
+        <prettyName>Extension Point ID</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </extensionPointId>
+      <name>
+        <disabled>0</disabled>
+        <name>name</name>
+        <number>6</number>
+        <prettyName>Extension ID</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </name>
+      <parameters>
+        <contenttype>PureText</contenttype>
+        <disabled>0</disabled>
+        <editor>PureText</editor>
+        <name>parameters</name>
+        <number>7</number>
+        <prettyName>Extension Parameters</prettyName>
+        <restricted>0</restricted>
+        <rows>10</rows>
+        <size>40</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
+      </parameters>
+      <scope>
+        <cache>0</cache>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <freeText>forbidden</freeText>
+        <largeStorage>0</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>scope</name>
+        <number>8</number>
+        <prettyName>Extension Scope</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <separators>|, </separators>
+        <size>1</size>
+        <unmodifiable>0</unmodifiable>
+        <values>wiki=Current Wiki|user=Current User|global=Global</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </scope>
+    </class>
+    <property>
+      <content>{{include reference="XWiki.PageApproval.Macros"/}}
+
+{{velocity}}
+## The status indicator: on a plain view of a page under approval. It is one line in every state, always
+## in the same place, after the document header: a badge with the displayed version's state and number, linking to
+## the approval history, then the version actions the current user may take, then short labels, each with its full
+## sentence as a tooltip.
+#if ($xcontext.action == 'view' &amp;&amp; "$!request.viewer" == '' &amp;&amp; $services.pageApproval.isUnderApproval($doc.documentReference))
+#approvalRead($doc.documentReference)
+#approvalActionList($doc.documentReference)
+#set ($discard = $xwiki.ssx.use('XWiki.PageApproval.StatusIndicator'))
+## The badge's state. Archiving outranks the version's status: it is what changes how a reader treats the page.
+#set ($approvalBadgeState = $approvalStatus)
+#if ($approvalArchived)
+  #set ($approvalBadgeState = 'ARCHIVED')
+#elseif ("$!approvalBadgeState" == '')
+  #set ($approvalBadgeState = 'DRAFT')
+#end
+#set ($approvalBadgeIcons = {'APPROVED': 'check', 'DRAFT': 'pencil', 'CANDIDATE': 'time', 'ARCHIVED': 'folder'})
+## Who gave the status and when, worded as the history sheet words it, goes in the badge's tooltip; the current
+## version's goes in the newer-version label's.
+#approvalStatusText($approvalEntries.get($approvalDisplayed))
+#set ($approvalBadgeTitle = $services.localization.render('pageApproval.indicator.displayed', [$approvalDisplayed, $approvalStatusText]))
+## Users are expected to know that a page with no approved version is hidden from readers, so it is said
+## in the tooltip only, not on the line.
+#if ("$!approvalLatest" == '')
+  #set ($approvalBadgeTitle = "$approvalBadgeTitle $services.localization.render('pageApproval.indicator.noneApproved')")
+#end
+#set ($approvalBadgeTitle = "$approvalBadgeTitle $services.localization.render('pageApproval.badge.history')")
+#approvalStatusText($approvalEntries.get($approvalCurrent))
+#set ($approvalCurrentText = $approvalStatusText)
+## The labels, as they apply, a label that leads to another version being a caption followed by that version and its
+## status as the link to it, so that the link's text says where it goes: when the page was archived; which version readers are shown when one is approved and
+## it is not this one; a newer version, unless it is the one readers are shown.
+#set ($approvalLabels = [])
+#if ($approvalArchived)
+  #set ($approvalLabelTitle = $services.localization.render('pageApproval.indicator.archived', [$xwiki.formatDate($approvalArchive.date)]))
+  #set ($approvalLabelText = $services.localization.render('pageApproval.badge.archivedOn', [$xwiki.formatDate($approvalArchive.date)]))
+  #set ($discard = $approvalLabels.add("&lt;span title=""$escapetool.xml($approvalLabelTitle)""&gt;$escapetool.xml($approvalLabelText)&lt;/span&gt;"))
+#end
+#if ("$!approvalLatest" != '' &amp;&amp; $approvalDisplayed != $approvalDefault)
+  #set ($approvalLabelTitle = $services.localization.render('pageApproval.indicator.opensOn', [$approvalDefault]))
+  #set ($approvalLabelText = $services.localization.render('pageApproval.badge.readersSee'))
+  #set ($approvalLabelValue = $services.localization.render('pageApproval.badge.versionStatus', [$approvalDefault, $services.localization.render('pageApproval.status.APPROVED')]))
+  #set ($approvalLabelURL = $xwiki.getURL($doc.documentReference))
+  #set ($discard = $approvalLabels.add("$escapetool.xml($approvalLabelText) &lt;a href=""$escapetool.xml($approvalLabelURL)"" title=""$escapetool.xml($approvalLabelTitle)""&gt;$escapetool.xml($approvalLabelValue)&lt;/a&gt;"))
+#end
+#if ($approvalCurrent != $approvalDisplayed &amp;&amp; $approvalCurrent != $approvalDefault)
+  #set ($approvalLabelTitle = $services.localization.render('pageApproval.indicator.newer', [$approvalCurrent, $approvalCurrentText]))
+  ## A version without a status is a draft, as for the badge.
+  #set ($approvalCurrentWordStatus = $approvalCurrentStatus)
+  #if ("$!approvalCurrentWordStatus" == '')
+    #set ($approvalCurrentWordStatus = 'DRAFT')
+  #end
+  #set ($approvalCurrentWord = $services.localization.render("pageApproval.status.$approvalCurrentWordStatus"))
+  #set ($approvalLabelText = $services.localization.render('pageApproval.badge.newer'))
+  #set ($approvalLabelValue = $services.localization.render('pageApproval.badge.versionStatus', [$approvalCurrent, $approvalCurrentWord]))
+  #set ($approvalLabelURL = $xwiki.getURL($doc.documentReference, 'view', "rev=$escapetool.url($approvalCurrent)"))
+  #set ($discard = $approvalLabels.add("$escapetool.xml($approvalLabelText) &lt;a href=""$escapetool.xml($approvalLabelURL)"" title=""$escapetool.xml($approvalLabelTitle)""&gt;$escapetool.xml($approvalLabelValue)&lt;/a&gt;"))
+#end
+#set ($approvalRegionLabel = $services.localization.render('pageApproval.action.group'))
+{{html clean="false"}}
+## A labelled region, so that assistive technologies list it among the page's landmarks. Not a live region: it is
+## part of the page as loaded and never changes in place.
+&lt;div class="approval-indicator" role="region" aria-label="$escapetool.xml($approvalRegionLabel)"&gt;
+  &lt;p&gt;&lt;a class="approval-badge approval-badge-$approvalBadgeState.toLowerCase()" href="$escapetool.xml($xwiki.getURL($approvalChild))" title="$escapetool.xml($approvalBadgeTitle)"&gt;$services.icon.renderHTML($approvalBadgeIcons.get($approvalBadgeState)) $escapetool.xml($services.localization.render("pageApproval.badge.$approvalBadgeState")) &amp;middot; $escapetool.xml($services.localization.render('pageApproval.badge.version', [$approvalDisplayed]))&lt;/a&gt;
+  ## The version actions the current user may take, next to the status they change.
+  #foreach ($approvalAction in $approvalActions)
+    #if ($approvalAction.onVersion)
+      #approvalActionURL($doc.documentReference $approvalAction)
+      #set ($approvalButtonClass = 'btn-primary')
+      #if ($approvalAction.action == 'reject')
+        #set ($approvalButtonClass = 'btn-default')
+      #end
+      &lt;a class="btn btn-sm $approvalButtonClass" href="$escapetool.xml($approvalActionURL)"&gt;$escapetool.xml($services.localization.render("pageApproval.action.$approvalAction.action"))&lt;/a&gt;
+    #end
+  #end
+  #if (!$approvalLabels.isEmpty())
+    &lt;span class="approval-indicator-labels"&gt;$stringtool.join($approvalLabels, ' &amp;middot; ')&lt;/span&gt;
+  #end
+  &lt;/p&gt;
+&lt;/div&gt;
+{{/html}}
+#end
+{{/velocity}}</content>
+    </property>
+    <property>
+      <extensionPointId>org.xwiki.platform.template.content.header.after</extensionPointId>
+    </property>
+    <property>
+      <name>org.xwiki.contrib.pageapproval.statusIndicator</name>
+    </property>
+    <property>
+      <parameters/>
+    </property>
+    <property>
+      <scope>wiki</scope>
+    </property>
+  </object>
+  <object>
+    <name>XWiki.PageApproval.StatusIndicator</name>
+    <number>0</number>
+    <className>XWiki.StyleSheetExtension</className>
+    <guid>948dd473-c5d9-44ea-9a0b-60de7a067f48</guid>
+    <class>
+      <name>XWiki.StyleSheetExtension</name>
+      <customClass/>
+      <customMapping/>
+      <defaultViewSheet/>
+      <defaultEditSheet/>
+      <defaultWeb/>
+      <nameField/>
+      <validationScript/>
+      <cache>
+        <cache>0</cache>
+        <defaultValue>long</defaultValue>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <freeText>forbidden</freeText>
+        <largeStorage>0</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>cache</name>
+        <number>5</number>
+        <prettyName>Caching policy</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <separators>|, </separators>
+        <size>1</size>
+        <unmodifiable>0</unmodifiable>
+        <values>long|short|default|forbid</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </cache>
+      <code>
+        <contenttype>PureText</contenttype>
+        <disabled>0</disabled>
+        <editor>PureText</editor>
+        <name>code</name>
+        <number>2</number>
+        <prettyName>Code</prettyName>
+        <rows>20</rows>
+        <size>50</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.TextAreaClass</classType>
+      </code>
+      <contentType>
+        <cache>0</cache>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <freeText>forbidden</freeText>
+        <largeStorage>0</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>contentType</name>
+        <number>6</number>
+        <prettyName>Content Type</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <separators>|, </separators>
+        <size>1</size>
+        <unmodifiable>0</unmodifiable>
+        <values>CSS|LESS</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </contentType>
+      <name>
+        <disabled>0</disabled>
+        <name>name</name>
+        <number>1</number>
+        <prettyName>Name</prettyName>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.StringClass</classType>
+      </name>
+      <parse>
+        <disabled>0</disabled>
+        <displayFormType>select</displayFormType>
+        <displayType>yesno</displayType>
+        <name>parse</name>
+        <number>4</number>
+        <prettyName>Parse content</prettyName>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.BooleanClass</classType>
+      </parse>
+      <use>
+        <cache>0</cache>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <freeText>forbidden</freeText>
+        <largeStorage>0</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>use</name>
+        <number>3</number>
+        <prettyName>Use this extension</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <separators>|, </separators>
+        <size>1</size>
+        <unmodifiable>0</unmodifiable>
+        <values>currentPage|onDemand|always</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </use>
+    </class>
+    <property>
+      <cache>long</cache>
+    </property>
+    <property>
+      <code>// The approval badge, in the skin's state colours so that colour themes apply.
+a.approval-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 1px solid;
+  border-radius: 999px;
+  font-weight: bold;
+  text-decoration: none;
+  &amp;:hover, &amp;:focus {
+    text-decoration: underline;
+  }
+}
+a.approval-badge-approved {
+  color: @state-success-text;
+  background-color: @state-success-bg;
+  border-color: @state-success-border;
+}
+a.approval-badge-draft, a.approval-badge-candidate {
+  color: @state-warning-text;
+  background-color: @state-warning-bg;
+  border-color: @state-warning-border;
+}
+a.approval-badge-archived {
+  color: @state-info-text;
+  background-color: @state-info-bg;
+  border-color: @state-info-border;
+}
+// The indicator sits in a band between the document header's rule and a rule of its own, in the same colour and
+// spacing as the header's hr, so that it reads as part of the header and not as the start of the content. It is
+// pulled up by half the hr's spacing so that it holds to the header rather than floating between header and content.
+.approval-indicator {
+  margin-top: -(@line-height-computed / 2);
+  margin-bottom: @line-height-computed;
+  padding-bottom: (@line-height-computed / 2);
+  border-bottom: 1px solid @hr-border;
+  p {
+    margin: 0;
+  }
+  .btn {
+    margin-left: .5em;
+  }
+}
+.approval-indicator-labels {
+  margin-left: .75em;
+}</code>
+    </property>
+    <property>
+      <contentType>LESS</contentType>
+    </property>
+    <property>
+      <name>Approval badge</name>
+    </property>
+    <property>
+      <parse>0</parse>
+    </property>
+    <property>
+      <use>onDemand</use>
+    </property>
+  </object>
+</xwikidoc>

@@ -1,0 +1,85 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<xwikidoc version="1.4" reference="XWiki.PageApproval.ApprovalsSheet" locale="">
+  <web>XWiki.PageApproval</web>
+  <name>ApprovalsSheet</name>
+  <language/>
+  <defaultLanguage/>
+  <translation>0</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title>$services.localization.render('pageApproval.history')</title>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>xwiki/2.1</syntaxId>
+  <hidden>true</hidden>
+  <content>{{include reference="XWiki.PageApproval.Macros"/}}
+
+{{velocity}}
+## The approval history of a page, displayed on its Approvals child.
+#set ($approvalPage = $services.model.resolveDocument('WebHome', $doc.documentReference))
+{{html clean="false"}}
+#set ($approvalPageDocument = $xwiki.getDocument($approvalPage))
+&lt;p&gt;$escapetool.xml($services.localization.render('pageApproval.sheet.page'))
+&lt;a href="$escapetool.xml($xwiki.getURL($approvalPage))"&gt;#if ($approvalPageDocument)$escapetool.xml($approvalPageDocument.plainTitle)#{else}$escapetool.xml($services.model.serialize($approvalPage, 'local'))#end&lt;/a&gt;&lt;/p&gt;
+## The events are the page's history too: a user who cannot view the page, which a page-level view rule on it can
+## decide without reaching this child, reads none of them.
+#set ($approvalViewable = $services.security.authorization.hasAccess('view', $approvalPage))
+#if (!$approvalViewable)
+&lt;p class="box infomessage"&gt;$escapetool.xml($services.localization.render('pageApproval.sheet.cannotView'))&lt;/p&gt;
+#elseif ($services.pageApproval.isUnderApproval($approvalPage))
+&lt;p&gt;$escapetool.xml($services.localization.render('pageApproval.approvers')) #approvalApproversHTML($approvalPage)&lt;/p&gt;
+&lt;h2&gt;$escapetool.xml($services.localization.render('pageApproval.sheet.versions'))&lt;/h2&gt;
+&lt;table class="table table-condensed approval-versions"&gt;
+  &lt;thead&gt;&lt;tr&gt;&lt;th&gt;$escapetool.xml($services.localization.render('pageApproval.sheet.version'))&lt;/th&gt;&lt;th&gt;$escapetool.xml($services.localization.render('pageApproval.sheet.date'))&lt;/th&gt;&lt;th&gt;$escapetool.xml($services.localization.render('pageApproval.sheet.status'))&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;
+  &lt;tbody&gt;
+  ## Newest first, as the page's history lists its versions; the service returns them oldest first.
+  #set ($versionStatuses = [])
+  #foreach ($versionStatus in $services.pageApproval.getVersionStatuses($approvalPage))
+    #set ($discard = $versionStatuses.add(0, $versionStatus))
+  #end
+  #foreach ($versionStatus in $versionStatuses)
+    ## The status names who gave it and when, worded as the banner words it.
+    #approvalStatusText($versionStatus)
+    #set ($statusText = $approvalStatusText)
+    &lt;tr&gt;&lt;td&gt;&lt;a href="$escapetool.xml($xwiki.getURL($approvalPage, 'view', "rev=$escapetool.url($versionStatus.version)"))"&gt;$escapetool.xml($versionStatus.version)&lt;/a&gt;&lt;/td&gt;
+    &lt;td&gt;$escapetool.xml($xwiki.formatDate($versionStatus.date))&lt;/td&gt;
+    &lt;td&gt;$escapetool.xml($statusText)&lt;/td&gt;&lt;/tr&gt;
+  #end
+  &lt;/tbody&gt;
+&lt;/table&gt;
+#else
+&lt;p class="box infomessage"&gt;$escapetool.xml($services.localization.render('pageApproval.sheet.notUnderApproval'))&lt;/p&gt;
+#end
+#if ($approvalViewable)
+&lt;h2&gt;$escapetool.xml($services.localization.render('pageApproval.sheet.events'))&lt;/h2&gt;
+&lt;table class="table table-condensed approval-events"&gt;
+  &lt;thead&gt;&lt;tr&gt;
+  #foreach ($column in ['action', 'version', 'toVersion', 'user', 'date', 'comment'])
+    &lt;th&gt;$escapetool.xml($services.localization.render("pageApproval.sheet.$column"))&lt;/th&gt;
+  #end
+  &lt;/tr&gt;&lt;/thead&gt;
+  &lt;tbody&gt;
+  ## Newest first, like the versions above: the reverse of event order, which is object number order.
+  #set ($approvalEvents = [])
+  #foreach ($event in $doc.getObjects('XWiki.PageApproval.ApprovalEventClass'))
+    #set ($discard = $approvalEvents.add(0, $event))
+  #end
+  #foreach ($event in $approvalEvents)
+    #set ($eventUser = "$!event.getValue('user')")
+    &lt;tr&gt;&lt;td&gt;$escapetool.xml($services.localization.render("pageApproval.event.$!event.getValue('action')"))&lt;/td&gt;
+    &lt;td&gt;$escapetool.xml("$!event.getValue('versionNumber')")#if ("$!event.getValue('versionDate')" != '') ($escapetool.xml($xwiki.formatDate($event.getValue('versionDate'))))#end&lt;/td&gt;
+    &lt;td&gt;$escapetool.xml("$!event.getValue('toVersion')")&lt;/td&gt;
+    &lt;td&gt;#if ($eventUser != '')$xwiki.getUserName($eventUser)#end&lt;/td&gt;
+    &lt;td&gt;#if ("$!event.getValue('date')" != '')$escapetool.xml($xwiki.formatDate($event.getValue('date')))#end&lt;/td&gt;
+    &lt;td&gt;$escapetool.xml("$!event.getValue('comment')")&lt;/td&gt;&lt;/tr&gt;
+  #end
+  &lt;/tbody&gt;
+&lt;/table&gt;
+#end
+{{/html}}
+{{/velocity}}</content>
+</xwikidoc>

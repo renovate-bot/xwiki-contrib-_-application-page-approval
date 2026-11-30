@@ -1,0 +1,54 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<xwikidoc version="1.4" reference="XWiki.PageApproval.InitializationJob" locale="">
+  <web>XWiki.PageApproval</web>
+  <name>InitializationJob</name>
+  <language/>
+  <defaultLanguage/>
+  <translation>0</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title>$services.localization.render('pageApproval.initialization.title')</title>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>xwiki/2.1</syntaxId>
+  <hidden>true</hidden>
+  <content>{{velocity}}
+## Starts the initialization job from a POST with a valid form token, and shows its last report.
+#if ($request.method == 'POST' &amp;&amp; "$!request.action" == 'start')
+  #if (!$services.csrf.isTokenValid("$!request.form_token"))
+    {{error}}$services.rendering.escape($services.localization.render('pageApproval.actions.invalidToken'), 'xwiki/2.1'){{/error}}
+  #elseif ($services.pageApproval.startInitialization())
+    $response.sendRedirect($doc.getURL('view'))
+  #else
+    {{error}}$services.rendering.escape($services.localization.render("pageApproval.error.$!services.pageApproval.lastError.reason"), 'xwiki/2.1'){{/error}}
+  #end
+#end
+#set ($approvalStatus = $services.pageApproval.initializationStatus)
+#if (!$approvalStatus)
+{{info}}$services.rendering.escape($services.localization.render('pageApproval.admin.job.never'), 'xwiki/2.1'){{/info}}
+#else
+$services.rendering.escape($services.localization.render('pageApproval.admin.job.last', [$services.localization.render("pageApproval.admin.job.state.$approvalStatus.state"), $approvalStatus.entered.size(), $approvalStatus.skipped.size(), $approvalStatus.reported.size()]), 'xwiki/2.1')
+
+#foreach ($approvalOutcome in ['entered', 'skipped', 'reported'])
+=== $services.rendering.escape($services.localization.render("pageApproval.admin.job.$approvalOutcome"), 'xwiki/2.1') ===
+
+#set ($approvalOutcomes = {'entered': $approvalStatus.entered, 'skipped': $approvalStatus.skipped, 'reported': $approvalStatus.reported})
+#set ($approvalPages = $approvalOutcomes.get($approvalOutcome))
+#if ($approvalPages.isEmpty())
+$services.rendering.escape($services.localization.render('pageApproval.admin.job.none'), 'xwiki/2.1')
+#else
+#foreach ($approvalPage in $approvalPages)
+## The label is escaped twice: once for the link syntax, once because a label is itself parsed as wiki syntax. A page
+## name holding ]], {{ or ~ would otherwise end the link or open a macro.
+* [[$services.rendering.escape($services.rendering.escape($services.model.serialize($approvalPage, 'local'), 'xwiki/2.1'), 'xwiki/2.1')&gt;&gt;$services.rendering.escape($services.model.serialize($approvalPage, 'default'), 'xwiki/2.1')]]
+#end
+#end
+
+#end
+#end
+{{/velocity}}</content>
+</xwikidoc>

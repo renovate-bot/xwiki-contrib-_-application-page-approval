@@ -1,0 +1,54 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<xwikidoc version="1.4" reference="APV-Demo.Applications.CRM.WebHome" locale="">
+  <web>APV-Demo.Applications.CRM</web>
+  <name>WebHome</name>
+  <language/>
+  <defaultLanguage>en</defaultLanguage>
+  <translation>0</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>APV-Demo.Applications.WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title>CRM</title>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>xwiki/2.1</syntaxId>
+  <hidden>false</hidden>
+  <content/>
+  <object>
+    <name>APV-Demo.Applications.CRM.WebHome</name>
+    <number>0</number>
+    <className>XWiki.PageApproval.Demo.Application.ApplicationClass</className>
+    <guid>70c63e45-bb5c-50e1-ba4c-ec59912e4e42</guid>
+    <class>
+      <name>XWiki.PageApproval.Demo.Application.ApplicationClass</name>
+      <customClass/>
+      <customMapping/>
+      <defaultViewSheet/>
+      <defaultEditSheet/>
+      <defaultWeb/>
+      <nameField/>
+      <validationScript/>
+      <ownerGroup>
+        <cache>0</cache>
+        <disabled>0</disabled>
+        <displayType>input</displayType>
+        <multiSelect>0</multiSelect>
+        <name>ownerGroup</name>
+        <number>1</number>
+        <picker>1</picker>
+        <prettyName>Owner group</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <size>30</size>
+        <unmodifiable>0</unmodifiable>
+        <classType>com.xpn.xwiki.objects.classes.GroupsClass</classType>
+      </ownerGroup>
+    </class>
+    <property>
+      <ownerGroup>XWiki.PageApprovalDemoCrmOwners</ownerGroup>
+    </property>
+  </object>
+</xwikidoc>

@@ -1,0 +1,93 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<xwikidoc version="1.4" reference="XWiki.PageApproval.Demo.HowTo.HowToTemplate" locale="">
+  <web>XWiki.PageApproval.Demo.HowTo</web>
+  <name>HowToTemplate</name>
+  <language/>
+  <defaultLanguage/>
+  <translation>0</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>XWiki.PageApproval.WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title/>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>xwiki/2.1</syntaxId>
+  <hidden>true</hidden>
+  <content/>
+  <object>
+    <name>XWiki.PageApproval.Demo.HowTo.HowToTemplate</name>
+    <number>0</number>
+    <className>XWiki.PageApproval.Demo.HowTo.HowToClass</className>
+    <guid>372d7051-676c-5199-a037-326b33b90377</guid>
+    <class>
+      <name>XWiki.PageApproval.Demo.HowTo.HowToClass</name>
+      <customClass/>
+      <customMapping/>
+      <defaultViewSheet/>
+      <defaultEditSheet/>
+      <defaultWeb/>
+      <nameField/>
+      <validationScript/>
+      <application>
+        <cache>0</cache>
+        <classname/>
+        <customDisplay/>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <hint/>
+        <idField/>
+        <largeStorage>0</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>application</name>
+        <number>1</number>
+        <picker>0</picker>
+        <prettyName>Application</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <separators>|</separators>
+        <size>1</size>
+        <sort>none</sort>
+        <sql>select doc.fullName, doc.title from XWikiDocument doc, BaseObject as obj where doc.fullName = obj.name and doc.translation = 0 and obj.className = 'XWiki.PageApproval.Demo.Application.ApplicationClass' and doc.fullName &lt;&gt; 'XWiki.PageApproval.Demo.Application.ApplicationTemplate' order by doc.title</sql>
+        <unmodifiable>0</unmodifiable>
+        <validationMessage/>
+        <validationRegExp/>
+        <valueField/>
+        <classType>com.xpn.xwiki.objects.classes.DBListClass</classType>
+      </application>
+      <category>
+        <cache>0</cache>
+        <customDisplay/>
+        <defaultValue/>
+        <disabled>0</disabled>
+        <displayType>select</displayType>
+        <freeText>forbidden</freeText>
+        <hint/>
+        <largeStorage>0</largeStorage>
+        <multiSelect>0</multiSelect>
+        <name>category</name>
+        <number>2</number>
+        <picker>0</picker>
+        <prettyName>Category</prettyName>
+        <relationalStorage>0</relationalStorage>
+        <separator> </separator>
+        <separators>|</separators>
+        <size>1</size>
+        <sort>none</sort>
+        <unmodifiable>0</unmodifiable>
+        <validationMessage/>
+        <validationRegExp/>
+        <values>Setup|Daily task|Troubleshooting</values>
+        <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+      </category>
+    </class>
+    <property>
+      <application/>
+    </property>
+    <property>
+      <category/>
+    </property>
+  </object>
+</xwikidoc>

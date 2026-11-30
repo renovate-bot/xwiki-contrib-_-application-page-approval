@@ -1,0 +1,19 @@
+{{velocity}}
+## A minimal stand-in for the image macro of xwiki.org's Documentation Application: the image at the width its size
+## names, linked to the full image, with its caption below. The widths are xwiki.org's, the same as SIZES in
+## publish.cjs and screenshots.cjs, which captures each screenshot at its size's width so it is never rescaled.
+#set ($params = $wikimacro.parameters)
+#set ($widths = {'small': 150, 'medium': 350, 'large': 650, 'extra': 960})
+#set ($width = $widths.get("$!params.size"))
+## Resolved against the page the macro is called on, so a bare file name is one of that page's attachments.
+#set ($attachment = $services.model.resolveAttachment("$!params.reference"))
+#set ($url = $xwiki.getDocument($attachment.parent).getAttachmentURL($attachment.name))
+{{html clean="false"}}
+<figure class="doc-image" style="margin: 1em 0">
+<a href="$escapetool.xml($url)"><img src="$escapetool.xml($url)" alt="$escapetool.xml($!params.alt)"#if ($width) width="$width"#end style="max-width: 100%; height: auto"/></a>
+#if ("$!params.caption" != '')
+<figcaption class="xHint">$escapetool.xml($params.caption)</figcaption>
+#end
+</figure>
+{{/html}}
+{{/velocity}}

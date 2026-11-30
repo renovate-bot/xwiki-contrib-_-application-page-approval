@@ -1,0 +1,244 @@
+# Fixtures for the whitelist comparison, which decides whether a new version extends an approval.
+# Each case compares a saved version with the version just before it and states whether every
+# difference is whitelisted. Fields omitted from `next` are equal to `previous`.
+# Document fields: content, title, parent, syntax, defaultLocale, requiredRights, hidden,
+# author fields (author, contentAuthor), and the fields every save sets (version, date, comment,
+# minorEdit), which are never compared. Objects are keyed by class and number.
+defaults:
+  whitelist: [XWiki.XWikiComments, XWiki.TagClass, XWiki.AverageRatingsClass]
+  previous:
+    content: "Fiche body"
+    title: "Fiche"
+    parent: ""
+    syntax: xwiki/2.1
+    defaultLocale: ""
+    requiredRights: []
+    hidden: false
+    author: XWiki.Alice
+    contentAuthor: XWiki.Alice
+    version: "1.2"
+    date: "2026-10-01T10:00:00Z"
+    comment: ""
+    minorEdit: false
+    attachments:
+      - {name: diagram.png, revision: "1.1", date: "2026-10-01T09:00:00Z"}
+    objects:
+      - {class: Demandes.Code.FicheClass, number: 0, properties: {application: Apps.Billing, summary: "One"}}
+      - {class: XWiki.XWikiComments, number: 0, properties: {author: XWiki.Bob, comment: "Looks fine"}}
+      - {class: XWiki.TagClass, number: 0, properties: {tags: [billing]}}
+
+fixtures:
+  - id: same_except_save_fields
+    description: Only the fields every save sets differ.
+    flow: isWhitelistedSave
+    input:
+      next: {version: "1.3", date: "2026-10-02T10:00:00Z", comment: "saved", minorEdit: true}
+    expected: {whitelisted: true}
+    coverage: {requirement: whitelist-fields, dimension: success}
+
+  - id: author_fields_change
+    description: A different user saves; only the author fields and save fields differ.
+    flow: isWhitelistedSave
+    input:
+      next: {version: "1.3", author: XWiki.Bob, contentAuthor: XWiki.Bob}
+    expected: {whitelisted: true}
+    coverage: {requirement: whitelist-fields, dimension: success}
+
+  - id: hidden_flag_change
+    description: Only the hidden flag changes, as archiving does.
+    flow: isWhitelistedSave
+    input:
+      next: {version: "1.3", hidden: true}
+    expected: {whitelisted: true}
+    coverage: {requirement: whitelist-fields, dimension: success}
+
+  - id: content_change
+    description: One character of content changes.
+    flow: isWhitelistedSave
+    input:
+      next: {version: "1.3", content: "Fiche body."}
+    expected: {whitelisted: false}
+    coverage: {requirement: whitelist-content, dimension: failure}
+
+  - id: title_change
+    description: The title is a compared field.
+    flow: isWhitelistedSave
+    input:
+      next: {version: "1.3", title: "Fiche renamed"}
+    expected: {whitelisted: false}
+    coverage: {requirement: whitelist-fields, dimension: failure}
+
+  - id: parent_change
+    description: The parent field is a compared field.
+    flow: isWhitelistedSave
+    input:
+      next: {version: "1.3", parent: "Main.WebHome"}
+    expected: {whitelisted: false}
+    coverage: {requirement: whitelist-fields, dimension: failure}
+
+  - id: syntax_change
+    description: The syntax is a compared field.
+    flow: isWhitelistedSave
+    input:
+      next: {version: "1.3", syntax: markdown/1.2}
+    expected: {whitelisted: false}
+    coverage: {requirement: whitelist-fields, dimension: failure}
+
+  - id: default_locale_change
+    description: The default locale is a compared field.
+    flow: isWhitelistedSave
+    input:
+      next: {version: "1.3", defaultLocale: fr}
+    expected: {whitelisted: false}
+    coverage: {requirement: whitelist-fields, dimension: failure}
+
+  - id: required_rights_change
+    description: The required rights are a compared field.
+    flow: isWhitelistedSave
+    input:
+      next: {version: "1.3", requiredRights: [script]}
+    expected: {whitelisted: false}
+    coverage: {requirement: whitelist-fields, dimension: failure}
+
+  - id: attachment_added
+    description: A new attachment is added.
+    flow: isWhitelistedSave
+    input:
+      next:
+        version: "1.3"
+        attachments:
+          - {name: diagram.png, revision: "1.1", date: "2026-10-01T09:00:00Z"}
+          - {name: notes.pdf, revision: "1.1", date: "2026-10-02T09:00:00Z"}
+    expected: {whitelisted: false}
+    coverage: {requirement: whitelist-attachments, dimension: failure}
+
+  - id: attachment_removed
+    description: The only attachment is removed.
+    flow: isWhitelistedSave
+    input:
+      next: {version: "1.3", attachments: []}
+    expected: {whitelisted: false}
+    coverage: {requirement: whitelist-attachments, dimension: failure}
+
+  - id: attachment_replaced
+    description: The attachment gets a new revision under the same name.
+    flow: isWhitelistedSave
+    input:
+      next:
+        version: "1.3"
+        attachments:
+          - {name: diagram.png, revision: "1.2", date: "2026-10-02T09:00:00Z"}
+    expected: {whitelisted: false}
+    coverage: {requirement: whitelist-attachments, dimension: failure}
+
+  - id: comment_added
+    description: A comment object is added.
+    flow: isWhitelistedSave
+    input:
+      next:
+        version: "1.3"
+        objectsAdded:
+          - {class: XWiki.XWikiComments, number: 1, properties: {author: XWiki.Carol, comment: "Agreed"}}
+    expected: {whitelisted: true}
+    coverage: {requirement: whitelist-classes, dimension: success}
+
+  - id: comment_removed
+    description: A comment is removed; removing a whitelisted object is a whitelisted change.
+    flow: isWhitelistedSave
+    input:
+      next:
+        version: "1.3"
+        objectsRemoved:
+          - {class: XWiki.XWikiComments, number: 0}
+    expected: {whitelisted: true}
+    coverage: {requirement: whitelist-classes, dimension: success}
+
+  - id: tag_changed
+    description: The tags change.
+    flow: isWhitelistedSave
+    input:
+      next:
+        version: "1.3"
+        objectsModified:
+          - {class: XWiki.TagClass, number: 0, properties: {tags: [billing, archive-candidate]}}
+    expected: {whitelisted: true}
+    coverage: {requirement: whitelist-classes, dimension: success}
+
+  - id: rating_added
+    description: A rating stored as an object is added.
+    flow: isWhitelistedSave
+    input:
+      next:
+        version: "1.3"
+        objectsAdded:
+          - {class: XWiki.AverageRatingsClass, number: 0, properties: {averagevote: 4.0, nbvotes: 1}}
+    expected: {whitelisted: true}
+    coverage: {requirement: whitelist-classes, dimension: success}
+
+  - id: relation_added
+    description: Relations are not in the default list.
+    flow: isWhitelistedSave
+    input:
+      next:
+        version: "1.3"
+        objectsAdded:
+          - {class: XWiki.Relations.IsRelatedToClass, number: 0, properties: {target: Apps.Billing}}
+    expected: {whitelisted: false}
+    coverage: {requirement: whitelist-classes, dimension: failure}
+
+  - id: rights_object_added
+    description: A rights object on the page is never whitelisted, whoever adds it.
+    flow: isWhitelistedSave
+    input:
+      next:
+        version: "1.3"
+        objectsAdded:
+          - {class: XWiki.XWikiRights, number: 0, properties: {levels: [view], users: [XWiki.Dan], allow: 1}}
+    expected: {whitelisted: false}
+    coverage: {requirement: whitelist-rights, dimension: failure}
+
+  - id: workflow_class_property_changed
+    description: A change to the fiche's own object is not whitelisted.
+    flow: isWhitelistedSave
+    input:
+      next:
+        version: "1.3"
+        objectsModified:
+          - {class: Demandes.Code.FicheClass, number: 0, properties: {application: Apps.Billing, summary: "Two"}}
+    expected: {whitelisted: false}
+    coverage: {requirement: whitelist-classes, dimension: failure}
+
+  - id: admin_added_class_whitelisted
+    description: A class an admin adds to the list keeps later saves of its objects covered.
+    flow: isWhitelistedSave
+    input:
+      whitelist: [XWiki.XWikiComments, XWiki.TagClass, XWiki.AverageRatingsClass, Custom.SeenByClass]
+      next:
+        version: "1.3"
+        objectsAdded:
+          - {class: Custom.SeenByClass, number: 0, properties: {user: XWiki.Bob}}
+    expected: {whitelisted: true}
+    coverage: {requirement: whitelist-extension, dimension: success}
+
+  - id: same_class_not_added_to_list
+    description: The same object change without the admin's addition is not whitelisted.
+    flow: isWhitelistedSave
+    input:
+      next:
+        version: "1.3"
+        objectsAdded:
+          - {class: Custom.SeenByClass, number: 0, properties: {user: XWiki.Bob}}
+    expected: {whitelisted: false}
+    coverage: {requirement: whitelist-extension, dimension: failure}
+
+  - id: whitelisted_and_content_together
+    description: A comment and a content change in one save; the content change decides.
+    flow: isWhitelistedSave
+    input:
+      next:
+        version: "1.3"
+        content: "Fiche body, revised"
+        objectsAdded:
+          - {class: XWiki.XWikiComments, number: 1, properties: {author: XWiki.Carol, comment: "Revised"}}
+    expected: {whitelisted: false}
+    coverage: {requirement: whitelist-content, dimension: failure}

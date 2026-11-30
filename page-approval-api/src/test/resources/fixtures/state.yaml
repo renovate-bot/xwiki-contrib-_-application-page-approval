@@ -1,0 +1,304 @@
+# Fixtures for the state derived from a page's approval events: event order, each version's status,
+# the range each approval covers and the version shown by default.
+#
+# Conventions:
+# - `history` lists the page's versions oldest first, as [number, date]. Version order is history
+#   order, never string order ("1.10" comes after "1.9").
+# - `events` lists ApprovalEventClass objects in the order the service wrote them. An event that
+#   omits `versionDate` carries the date its version has in `history`; one that gives it explicitly
+#   is testing the match of the common rule.
+# - `deriveState` asserts every field it lists. `statuses` maps each version of `history` to
+#   draft, candidate or approved; `defaultVersion` is getDefaultVersion; `coveredBy` maps a version
+#   to the approved version whose range covers it (getApproval), absent when none does.
+#   `decidedBy` maps a version to the event that gives it its status, as "<action> <versionNumber>"
+#   (getDecidingEvent): its latest submit, approve or reject event, else the approve event of the
+#   range covering it; absent for a draft no event decided.
+# - `onSave` is the CoverageListener step: a new version is saved after the last one of
+#   `history`, with `whitelisted` saying whether its differences from the previous version are all
+#   whitelisted (the comparison itself is whitelist.yaml's). It asserts the `toVersion` of every
+#   approve event afterwards, by approved version.
+defaults:
+  history:
+    - ["1.1", "2026-10-01T10:00:00Z"]
+    - ["1.2", "2026-10-02T10:00:00Z"]
+    - ["1.3", "2026-10-03T10:00:00Z"]
+    - ["1.4", "2026-10-04T10:00:00Z"]
+
+fixtures:
+  # Derived state
+
+  - id: entered_never_submitted
+    description: A page entered at creation, edited, never submitted.
+    flow: deriveState
+    input:
+      events:
+        - {action: enter, versionNumber: "1.1"}
+    expected:
+      underApproval: true
+      latestApprovedVersion: null
+      awaitingApproval: null
+      archived: false
+      statuses: {"1.1": draft, "1.2": draft, "1.3": draft, "1.4": draft}
+      defaultVersion: "1.4"
+      coveredBy: {}
+      decidedBy: {}
+    coverage: {requirement: derived-state, dimension: success}
+
+  - id: no_enter_event
+    description: A page with no enter event is not under approval.
+    flow: deriveState
+    input:
+      events: []
+    expected:
+      underApproval: false
+    coverage: {requirement: under-approval, dimension: failure}
+
+  - id: leftover_enter_does_not_match
+    description: An enter event left by an earlier page at the same reference carries another date, so it does not match.
+    flow: deriveState
+    input:
+      events:
+        - {action: enter, versionNumber: "1.1", versionDate: "2025-03-01T08:00:00Z"}
+        - {action: approve, versionNumber: "1.1", versionDate: "2025-03-01T08:00:00Z", toVersion: "1.1"}
+    expected:
+      underApproval: false
+    coverage: {requirement: under-approval, dimension: failure}
+
+  - id: events_before_current_enter_ignored
+    description: Events written before the current enter event are left by another page and do not count.
+    flow: deriveState
+    input:
+      events:
+        - {action: enter, versionNumber: "1.1", versionDate: "2025-03-01T08:00:00Z"}
+        - {action: submit, versionNumber: "1.2"}
+        - {action: archive}
+        - {action: enter, versionNumber: "1.1"}
+    expected:
+      underApproval: true
+      awaitingApproval: null
+      archived: false
+      statuses: {"1.1": draft, "1.2": draft, "1.3": draft, "1.4": draft}
+    coverage: {requirement: derived-state, dimension: precedence}
+
+  - id: latest_matching_enter_is_current
+    description: When several enter events match the history, the latest is current and events before it do not count.
+    flow: deriveState
+    input:
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: approve, versionNumber: "1.2", toVersion: "1.2"}
+        - {action: enter, versionNumber: "1.1"}
+        - {action: submit, versionNumber: "1.4"}
+    expected:
+      underApproval: true
+      latestApprovedVersion: null
+      awaitingApproval: "1.4"
+      statuses: {"1.1": draft, "1.2": draft, "1.3": draft, "1.4": candidate}
+      defaultVersion: "1.4"
+    coverage: {requirement: derived-state, dimension: precedence}
+
+  - id: candidate_pending
+    description: The submitted version is a candidate and the only one awaiting approval.
+    flow: deriveState
+    input:
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: submit, versionNumber: "1.4"}
+    expected:
+      underApproval: true
+      latestApprovedVersion: null
+      awaitingApproval: "1.4"
+      statuses: {"1.1": draft, "1.2": draft, "1.3": draft, "1.4": candidate}
+      defaultVersion: "1.4"
+      decidedBy: {"1.4": "submit 1.4"}
+    coverage: {requirement: status-rule, dimension: success}
+
+  - id: rejected_back_to_draft
+    description: A rejected candidate is a draft again and nothing awaits approval.
+    flow: deriveState
+    input:
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: submit, versionNumber: "1.4"}
+        - {action: reject, versionNumber: "1.4"}
+    expected:
+      awaitingApproval: null
+      statuses: {"1.1": draft, "1.2": draft, "1.3": draft, "1.4": draft}
+      decidedBy: {"1.4": "reject 1.4"}
+    coverage: {requirement: status-rule, dimension: success}
+
+  - id: approved_with_whitelisted_range
+    description: An approval whose range covers two later whitelisted versions; the last covered one is displayed.
+    flow: deriveState
+    input:
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: submit, versionNumber: "1.2"}
+        - {action: approve, versionNumber: "1.2", toVersion: "1.4"}
+    expected:
+      latestApprovedVersion: "1.2"
+      awaitingApproval: null
+      statuses: {"1.1": draft, "1.2": approved, "1.3": approved, "1.4": approved}
+      defaultVersion: "1.4"
+      coveredBy: {"1.2": "1.2", "1.3": "1.2", "1.4": "1.2"}
+      decidedBy: {"1.2": "approve 1.2", "1.3": "approve 1.2", "1.4": "approve 1.2"}
+    coverage: {requirement: ranges, dimension: success}
+
+  - id: range_ended_draft_after
+    description: A save that is not whitelisted ended the range; later versions are drafts and the range's end is displayed.
+    flow: deriveState
+    input:
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: submit, versionNumber: "1.2"}
+        - {action: approve, versionNumber: "1.2", toVersion: "1.3"}
+    expected:
+      latestApprovedVersion: "1.2"
+      statuses: {"1.1": draft, "1.2": approved, "1.3": approved, "1.4": draft}
+      defaultVersion: "1.3"
+      coveredBy: {"1.2": "1.2", "1.3": "1.2"}
+      decidedBy: {"1.2": "approve 1.2", "1.3": "approve 1.2"}
+    coverage: {requirement: ranges, dimension: failure}
+
+  - id: newer_approval_supersedes_older_range
+    description: Events edited by hand so an older range reaches past a newer approval; only the newer range covers versions after it.
+    flow: deriveState
+    input:
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: approve, versionNumber: "1.1", toVersion: "1.4"}
+        - {action: approve, versionNumber: "1.3", toVersion: "1.3"}
+    expected:
+      latestApprovedVersion: "1.3"
+      statuses: {"1.1": approved, "1.2": approved, "1.3": approved, "1.4": draft}
+      defaultVersion: "1.3"
+      coveredBy: {"1.1": "1.1", "1.2": "1.1", "1.3": "1.3"}
+      decidedBy: {"1.1": "approve 1.1", "1.2": "approve 1.1", "1.3": "approve 1.3"}
+    coverage: {requirement: ranges, dimension: precedence}
+
+  - id: own_event_decides_over_covering_range
+    description: Events edited by hand so a version inside a range has a submit event of its own; that event, not the range, gives it its status.
+    flow: deriveState
+    input:
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: approve, versionNumber: "1.1", toVersion: "1.4"}
+        - {action: submit, versionNumber: "1.3"}
+    expected:
+      statuses: {"1.1": approved, "1.2": approved, "1.3": candidate, "1.4": approved}
+      coveredBy: {"1.1": "1.1", "1.2": "1.1", "1.4": "1.1"}
+      decidedBy: {"1.1": "approve 1.1", "1.2": "approve 1.1", "1.3": "submit 1.3", "1.4": "approve 1.1"}
+    coverage: {requirement: status-rule, dimension: precedence}
+
+  - id: approve_event_with_wrong_date_ignored
+    description: An approve event whose date does not match the version of that number approves nothing.
+    flow: deriveState
+    input:
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: approve, versionNumber: "1.3", versionDate: "2025-03-03T08:00:00Z", toVersion: "1.3"}
+    expected:
+      latestApprovedVersion: null
+      statuses: {"1.1": draft, "1.2": draft, "1.3": draft, "1.4": draft}
+      defaultVersion: "1.4"
+    coverage: {requirement: common-rule, dimension: failure}
+
+  - id: version_order_is_history_order
+    description: "1.10 comes after 1.9: ranges and the latest approved version follow history order, not string order."
+    flow: deriveState
+    input:
+      history:
+        - ["1.1", "2026-10-01T10:00:00Z"]
+        - ["1.9", "2026-10-09T10:00:00Z"]
+        - ["1.10", "2026-10-10T10:00:00Z"]
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: approve, versionNumber: "1.10", toVersion: "1.10"}
+        - {action: approve, versionNumber: "1.9", toVersion: "1.9"}
+    expected:
+      latestApprovedVersion: "1.10"
+      statuses: {"1.1": draft, "1.9": approved, "1.10": approved}
+      approvals: ["1.9", "1.10"]
+      defaultVersion: "1.10"
+    coverage: {requirement: derived-state, dimension: precedence}
+
+  - id: archived_then_restored
+    description: Archived follows the latest archive or restore event and changes no version status.
+    flow: deriveState
+    input:
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: approve, versionNumber: "1.1", toVersion: "1.1"}
+        - {action: archive}
+        - {action: restore}
+        - {action: archive}
+    expected:
+      archived: true
+      latestApprovedVersion: "1.1"
+      statuses: {"1.1": approved, "1.2": draft, "1.3": draft, "1.4": draft}
+      defaultVersion: "1.1"
+    coverage: {requirement: archived, dimension: success}
+
+  - id: superseded_candidate
+    description: A newer submission withdraws the older candidate through a reject event; one version awaits approval.
+    flow: deriveState
+    input:
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: submit, versionNumber: "1.3"}
+        - {action: reject, versionNumber: "1.3", comment: "superseded by 1.4"}
+        - {action: submit, versionNumber: "1.4"}
+    expected:
+      awaitingApproval: "1.4"
+      statuses: {"1.1": draft, "1.2": draft, "1.3": draft, "1.4": candidate}
+      decidedBy: {"1.3": "reject 1.3", "1.4": "submit 1.4"}
+    coverage: {requirement: status-rule, dimension: precedence}
+
+  # Range growth on save
+
+  - id: save_extends_range
+    description: A whitelisted save right after the range's last version extends it.
+    flow: onSave
+    input:
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: approve, versionNumber: "1.3", toVersion: "1.4"}
+      save: {number: "1.5", date: "2026-10-05T10:00:00Z", whitelisted: true}
+    expected:
+      toVersion: {"1.3": "1.5"}
+    coverage: {requirement: ranges, dimension: success}
+
+  - id: save_not_whitelisted_keeps_range
+    description: A save that is not whitelisted leaves the range where it was.
+    flow: onSave
+    input:
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: approve, versionNumber: "1.3", toVersion: "1.4"}
+      save: {number: "1.5", date: "2026-10-05T10:00:00Z", whitelisted: false}
+    expected:
+      toVersion: {"1.3": "1.4"}
+    coverage: {requirement: ranges, dimension: failure}
+
+  - id: whitelisted_save_after_ended_range
+    description: Once the range has ended, a whitelisted save (a comment while a draft is pending) does not reopen it.
+    flow: onSave
+    input:
+      events:
+        - {action: enter, versionNumber: "1.1"}
+        - {action: approve, versionNumber: "1.2", toVersion: "1.3"}
+      save: {number: "1.5", date: "2026-10-05T10:00:00Z", whitelisted: true}
+    expected:
+      toVersion: {"1.2": "1.3"}
+    coverage: {requirement: ranges, dimension: precedence}
+
+  - id: save_without_approval
+    description: A whitelisted save on a page with no approved version extends nothing; the version is a draft.
+    flow: onSave
+    input:
+      events:
+        - {action: enter, versionNumber: "1.1"}
+      save: {number: "1.5", date: "2026-10-05T10:00:00Z", whitelisted: true}
+    expected:
+      toVersion: {}
+    coverage: {requirement: ranges, dimension: failure}

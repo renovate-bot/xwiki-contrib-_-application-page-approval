@@ -1,0 +1,109 @@
+<?xml version="1.1" encoding="UTF-8"?>
+
+<xwikidoc version="1.4" reference="XWiki.PageApproval.ApprovalConfigurationClass" locale="">
+  <web>XWiki.PageApproval</web>
+  <name>ApprovalConfigurationClass</name>
+  <language/>
+  <defaultLanguage/>
+  <translation>0</translation>
+  <creator>xwiki:XWiki.Admin</creator>
+  <parent>WebHome</parent>
+  <author>xwiki:XWiki.Admin</author>
+  <contentAuthor>xwiki:XWiki.Admin</contentAuthor>
+  <version>1.1</version>
+  <title>Approval Configuration Class</title>
+  <comment/>
+  <minorEdit>false</minorEdit>
+  <syntaxId>xwiki/2.1</syntaxId>
+  <hidden>true</hidden>
+  <content/>
+  <class>
+    <name>XWiki.PageApproval.ApprovalConfigurationClass</name>
+    <customClass/>
+    <customMapping/>
+    <defaultViewSheet/>
+    <defaultEditSheet/>
+    <defaultWeb/>
+    <nameField/>
+    <validationScript/>
+    <defaultApproversGroup>
+      <cache>0</cache>
+      <disabled>0</disabled>
+      <displayType>input</displayType>
+      <multiSelect>0</multiSelect>
+      <name>defaultApproversGroup</name>
+      <number>3</number>
+      <picker>1</picker>
+      <prettyName>Default approvers group</prettyName>
+      <relationalStorage>0</relationalStorage>
+      <separator> </separator>
+      <size>30</size>
+      <unmodifiable>0</unmodifiable>
+      <classType>com.xpn.xwiki.objects.classes.GroupsClass</classType>
+    </defaultApproversGroup>
+    <resolverTimeout>
+      <customDisplay/>
+      <disabled>0</disabled>
+      <hint/>
+      <name>resolverTimeout</name>
+      <number>4</number>
+      <numberType>integer</numberType>
+      <prettyName>Resolver timeout (seconds)</prettyName>
+      <size>5</size>
+      <unmodifiable>0</unmodifiable>
+      <validationMessage/>
+      <validationRegExp/>
+      <classType>com.xpn.xwiki.objects.classes.NumberClass</classType>
+    </resolverTimeout>
+    <whitelistedClasses>
+      <cache>0</cache>
+      <customDisplay/>
+      <defaultValue/>
+      <disabled>0</disabled>
+      <displayType>input</displayType>
+      <freeText>allowed</freeText>
+      <hint/>
+      <largeStorage>0</largeStorage>
+      <multiSelect>1</multiSelect>
+      <name>whitelistedClasses</name>
+      <number>2</number>
+      <picker>0</picker>
+      <prettyName>Whitelisted classes</prettyName>
+      <relationalStorage>1</relationalStorage>
+      <separator>|</separator>
+      <separators>|</separators>
+      <size>60</size>
+      <sort>none</sort>
+      <unmodifiable>0</unmodifiable>
+      <validationMessage/>
+      <validationRegExp/>
+      <values/>
+      <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+    </whitelistedClasses>
+    <workflowClasses>
+      <cache>0</cache>
+      <customDisplay/>
+      <defaultValue/>
+      <disabled>0</disabled>
+      <displayType>input</displayType>
+      <freeText>allowed</freeText>
+      <hint/>
+      <largeStorage>0</largeStorage>
+      <multiSelect>1</multiSelect>
+      <name>workflowClasses</name>
+      <number>1</number>
+      <picker>0</picker>
+      <prettyName>Workflow classes</prettyName>
+      <relationalStorage>1</relationalStorage>
+      <separator>|</separator>
+      <separators>|</separators>
+      <size>60</size>
+      <sort>none</sort>
+      <unmodifiable>0</unmodifiable>
+      <validationMessage/>
+      <validationRegExp/>
+      <values/>
+      <classType>com.xpn.xwiki.objects.classes.StaticListClass</classType>
+    </workflowClasses>
+  </class>
+</xwikidoc>

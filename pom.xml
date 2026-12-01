@@ -30,7 +30,7 @@
     <version>17.10.13</version>
   </parent>
   <artifactId>page-approval-parent</artifactId>
-  <version>1.0-SNAPSHOT</version>
+  <version>1.0</version>
   <packaging>pom</packaging>
   <name>Page Approval - Parent</name>
   <description>Version approval workflow for XWiki pages</description>
@@ -49,7 +49,7 @@
     <connection>scm:git:git://github.com/xwiki-contrib/page-approval.git</connection>
     <developerConnection>scm:git:git@github.com:xwiki-contrib/page-approval.git</developerConnection>
     <url>https://github.com/xwiki-contrib/page-approval/tree/master</url>
-    <tag>HEAD</tag>
+    <tag>page-approval-parent-1.0</tag>
   </scm>
   <properties>
     <!-- The parent builds the issueManagement URL from this key -->
